@@ -60,11 +60,13 @@ The Ollama adapter requests a short JSON object containing the selected `recipe_
 
 The Diffusers adapter produces a separate AI-labeled concept image. CUDA uses FP16. Image jobs are stored in a local ignored SQLite database and processed by one in-process worker. Queued jobs can be cancelled; already-running inference cannot be safely interrupted. There is no production queue, retention policy or multi-process coordination.
 
+The prompt describes the finished dish, not the raw ingredient list (`backend/app/ai/image_prompts.py`). The configured LLM reads the title, ingredients and steps and writes one 12–40 word visual description (cooked texture and color, sauce, vessel, garnish), validated as English JSON and cached per recipe in the ignored `image_prompts.sqlite3`, so each recipe costs at most one LLM call. Without an LLM, a rule-based description is used: a cleaned title, the cooking method found in the steps, visible ingredients without seasonings, and bowl/plate/glass by dish type. The job result returns the prompt and its source (`llm`, `llm_cached`, `rules`, `record`), and the UI shows it under the image. A same-seed before/after comparison of six recipes is in `evaluation/prompt_comparison/`. The base model (sd-turbo, 4 steps, guidance 0) still limits prompt adherence; for example, Pad Thai looks like spaghetti with either prompt.
+
 ### ResNet18 CNN
 
-The classifier expects a trusted ResNet18 state dictionary whose final layer matches the ordered labels file. The supported labels are `dumplings`, `fried_rice`, `omelette`, `pizza` and `ramen`. Softmax values are not calibrated confidence guarantees, so the UI requires confirmation.
+The classifier expects a trusted ResNet18 state dictionary whose final layer matches the ordered labels file. The labels are the 101 Food-101 classes (`data_metadata/food101_classes.json`); a confirmed label is matched to recipe titles by one generic phrase rule (`backend/app/dishes.py`). Softmax values are not calibrated confidence guarantees, so the UI requires confirmation.
 
-A committed historical report records a frozen ImageNet backbone plus a trained five-class head and 91.60% Top-1 accuracy on 1,250 held-out Food-101 images. That run used MPS in a previous environment. Its checkpoint and raw images are not present in the current checkout, so the result is evidence of a past run, not a currently runnable model.
+The current model is trained by `CNN/train.py` (ResNet18 fine-tuned end to end on 60,600 Food-101 images, 101 classes); test metrics are in `CNN/README.md`. An older report (`evaluation/results/cnn_metrics.json`) records a five-class frozen-backbone baseline.
 
 ### Ingredient-photo vision
 
@@ -72,7 +74,7 @@ One to three validated images are resized and sent to a configured Ollama vision
 
 ## Training entry points
 
-- `scripts/train_cnn.py`: five-class Food-101 transfer learning; now selects CUDA when available.
+- `CNN/train.py`: 101-class Food-101 fine-tuning (current). `scripts/train_cnn.py`: older five-class frozen-backbone baseline.
 - `scripts/train_retriever.py`: Sentence Transformer training from query/positive/optional-negative JSONL.
 - `scripts/train_llm_lora.py`: chat-style causal-LM LoRA.
 - `scripts/train_vlm_lora.py`: conversational image/text VLM LoRA.

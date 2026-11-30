@@ -40,7 +40,6 @@
 | --- | --- | --- |
 | React | `^19.0.0` | [npm](https://www.npmjs.com/package/react) |
 | React DOM | `^19.0.0` | [npm](https://www.npmjs.com/package/react-dom) |
-| Leaflet | `^1.9.4` | [npm](https://www.npmjs.com/package/leaflet) |
 | Vite | `^6.0.0` | [npm](https://www.npmjs.com/package/vite) |
 
 ## Datasets

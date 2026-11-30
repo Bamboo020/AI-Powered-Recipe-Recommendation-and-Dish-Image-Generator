@@ -24,15 +24,12 @@ with httpx.Client(base_url='http://127.0.0.1:8000',timeout=300) as client:
     response.raise_for_status();recipes=response.json()['recommendations']
     assert all(not any(word in r['title'].lower() for word in ['cookie','cake','brownie']) for r in recipes)
     assert recipes and all(r['recipe_id'].startswith('foodcom-') and r['total_minutes']<=30 for r in recipes)
-    response=client.get('/api/food-resources/boston');response.raise_for_status();foods=response.json()
-    assert any(e['full_meal'] is True for e in foods['events'])
-    report={'verification':'Real HTTP ingredient photos → explicit correction → real recipe search, plus provider food-resource checks',
+    report={'verification':'Real HTTP ingredient photos → explicit correction → real recipe search',
             'vision_model':recognition['model'],'recognition':recognition,
             'photo_review':[{'photo':paths[i].name,'expected_visible_ingredients':sorted(expected[i]),'observed_suggestions':names,'missed':sorted(expected[i]-set(names)),'extra':sorted(set(names)-expected[i])} for i,names in enumerate(observed)],
             'confirmed_ingredients':confirmed,
             'recipe_results':[{'recipe_id':r['recipe_id'],'title':r['title'],'total_minutes':r['total_minutes'],'source_url':r['source_url'],'matched':r['available_ingredients'],'missing':r['missing_ingredients']} for r in recipes],
-            'food_resources':{'checked_at':foods['fetched_at'],'status':foods['status'],'program_count':len(foods['events']),'distinct_addresses':len({e['address'] for e in foods['events']}),'free_food_event_count':foods['free_food_event_count'],'source_checks':{e['title']:e['source_status'] for e in foods['events']}},
             'seconds':round(time.monotonic()-started,2),
-            'limitations':['These two public photos are development smoke samples, not a held-out accuracy study.','LLaVA is pretrained; the visible-name mapping is a vocabulary heuristic, not a trained ingredient detector.','Manual confirmation uses known visible ingredients and includes corrections; it does not measure autonomous recognition accuracy.','Program source checks do not establish current food stock, exact menu, food safety or holiday service.']}
+            'limitations':['These two public photos are development smoke samples, not a held-out accuracy study.','LLaVA is pretrained; the visible-name mapping is a vocabulary heuristic, not a trained ingredient detector.','Manual confirmation uses known visible ingredients and includes corrections; it does not measure autonomous recognition accuracy.']}
 path=ROOT/'evaluation/results/food_and_photos_smoke.json';path.write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps({k:v for k,v in report.items() if k!='recognition'},indent=2))

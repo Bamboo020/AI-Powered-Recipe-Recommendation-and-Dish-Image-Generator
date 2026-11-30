@@ -10,6 +10,7 @@ from typing import Literal
 import httpx
 from pydantic import BaseModel, ConfigDict, Field
 from .services import AIUnavailable
+from ..ingredient_vocab import canonical_id
 
 VISION_INGREDIENTS = ['egg','tomato','potato','onion','garlic','carrot','broccoli','cabbage','spinach','lettuce','cucumber','bell pepper','chili pepper','mushroom','zucchini','eggplant','corn','peas','green beans','scallion','ginger','chicken','beef','pork','fish','shrimp','tofu','cheese','milk','yogurt','butter','bread','noodles','pasta','raw rice','cooked rice','rice (state unknown)','oats','lentils','beans','apple','banana','lemon','orange','avocado']
 _lock = Lock()
@@ -96,8 +97,11 @@ def identify_ingredients(images):
                     'options':{'temperature':0,'num_predict':180}},timeout=httpx.Timeout(90,connect=5))
                 response.raise_for_status()
                 description=response.json()['message']['content']
-                finding=parse_description(description)
-                photos.append({'photo_index':index+1,'status':'completed',**finding.model_dump()})
+                finding=parse_description(description).model_dump()
+                for item in finding['ingredients']:
+                    # Vocabulary ID used by the recipe search; 'rice (state unknown)' maps to a non-selectable ID.
+                    item['ingredient_id']=canonical_id(item['name'])
+                photos.append({'photo_index':index+1,'status':'completed',**finding})
             except (httpx.HTTPError,ValueError,KeyError,TypeError):
                 photos.append({'photo_index':index+1,'status':'unavailable','photo_kind':'unclear','ingredients':[],'message':'This photo could not be analyzed reliably. Please enter or correct its ingredients manually.'})
         return {'photos':photos,'provider':'ollama','model':model,'requires_confirmation':True,

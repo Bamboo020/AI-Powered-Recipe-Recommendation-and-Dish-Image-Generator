@@ -31,7 +31,7 @@ Sentence Transformers、Transformers、Datasets、Accelerate、PEFT、TRL、Diff
 | 数据集 | 必须保存到 | 用途 |
 | --- | --- | --- |
 | Food.com Recipes and Reviews | `data\raw\foodcom-recipes-and-reviews.zip` | 食谱导入和任务专用文本样本来源 |
-| Food-101 | `data\raw\food-101.tar.gz` | 当前五类 CNN 训练 |
+| Food-101 | `data\raw\food-101.tar.gz` | 101 类 CNN 训练（`CNN/`） |
 
 在项目根目录执行：
 
@@ -55,22 +55,21 @@ Kaggle 如要求认证，需要先配置自己的 Kaggle API 凭据。原始数�
 $py = 'D:\CondaEnvs\myenv\python.exe'
 & $py .\scripts\prepare_foodcom.py
 & $py .\scripts\import_foodcom.py
-& $py .\scripts\extend_photo_recipes.py
-& $py .\scripts\import_foodcom.py --input .\data\processed\foodcom_photo_extension.jsonl
-& $py .\scripts\prepare_food101.py
+& $py .\CNN\prepare_data.py
 ```
 
 完成后应检查 `/api/health` 的真实食谱数量，并核对 `data_metadata/datasets.json` 中记录的来源、计数和哈希是否仍与本次下载一致。
 
 ## 训练入口
 
-### 五类 Food-101 CNN
+### Food-101 CNN（101 类）
 
 ```powershell
-& 'D:\CondaEnvs\myenv\python.exe' .\scripts\train_cnn.py --epochs 60 --batch-size 32
+& $py .\CNN\train.py --epochs 12 --workers 8
+& $py .\CNN\evaluate.py
 ```
 
-支持类别为 dumplings、fried_rice、omelette、pizza 和 ramen。脚本在当前机器上会优先使用 CUDA。输出 checkpoint 到 `model_assets\food101_5class`，指标写入 `evaluation\results`。
+完整 Food-101 的 101 类，ImageNet 预训练 ResNet18 端到端微调，优先使用 CUDA。checkpoint 输出到 `models\cnn\best.pt`（Git 忽略），指标写入 `evaluation\results`。详见 `CNN\README.md`。
 
 ### Sentence Transformer 检索模型
 

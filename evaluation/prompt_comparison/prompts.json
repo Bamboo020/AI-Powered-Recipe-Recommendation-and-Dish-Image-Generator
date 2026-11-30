@@ -1,0 +1,44 @@
+[
+  {
+    "recipe_id": "foodcom-386529",
+    "title": "Chinese Eggs and Tomatoes",
+    "source": "llm_cached",
+    "before": "Realistic food photography of Chinese Eggs and Tomatoes, made with egg, green onion, tomato, salt, sugar. The finished dish served on a plate, natural lighting, close-up, appetizing.",
+    "after": "Realistic food photography of Chinese scrambled eggs and tomatoes with chunky golden egg curds mixed with soft red tomato wedges in a light sauce, served on a white plate garnished with sliced green onion. Natural lighting, close-up, appetizing."
+  },
+  {
+    "recipe_id": "foodcom-397845",
+    "title": "Hamburger Casserole",
+    "source": "llm",
+    "before": "Realistic food photography of Hamburger Casserole, made with rotel, minute rice, green bell pepper, onion, hamburger meat, cheese. The finished dish served on a plate, natural lighting, close-up, appetizing.",
+    "after": "Realistic food photography of Hamburger casserole in a baking dish, browned ground beef mixed with rice, diced green bell pepper, onion, and tomatoes, topped with melted cheese. Natural lighting, close-up, appetizing."
+  },
+  {
+    "recipe_id": "foodcom-110851",
+    "title": "Pad Thai",
+    "source": "llm",
+    "before": "Realistic food photography of Pad Thai, made with cellophane noodle, shrimp, fish sauce, white vinegar, sugar, paprika, scallion, garlic. The finished dish served on a plate, natural lighting, close-up, appetizing.",
+    "after": "Realistic food photography of Stir-fried cellophane noodles with pink shrimp, scrambled egg pieces, bean sprouts, and scallions in a reddish sauce, served on a plate topped with chopped red chilies, crushed peanuts, and lime wedges. Natural lighting, close-up, appetizing."
+  },
+  {
+    "recipe_id": "foodcom-299007",
+    "title": "Miso Soup",
+    "source": "llm_cached",
+    "before": "Realistic food photography of Miso Soup, made with water, miso, green onions. The finished dish served on a plate, natural lighting, close-up, appetizing.",
+    "after": "Realistic food photography of Miso soup with a cloudy golden-brown broth in a dark lacquered bowl, garnished with finely chopped green onions floating on the surface. Natural lighting, close-up, appetizing."
+  },
+  {
+    "recipe_id": "foodcom-102741",
+    "title": "Tiramisu",
+    "source": "llm_cached",
+    "before": "Realistic food photography of Tiramisu, made with mascarpone cheese, fat-free ricotta cheese, sugar-free instant vanilla pudding mix, splenda granular, ladyfingers, cocoa powder. The finished dish served on a plate, natural lighting, close-up, appetizing.",
+    "after": "Realistic food photography of Layered tiramisu in a clear glass trifle bowl showing espresso-soaked ladyfingers alternating with smooth pale mascarpone cream, topped with a dusting of cocoa powder. Natural lighting, close-up, appetizing."
+  },
+  {
+    "recipe_id": "foodcom-143763",
+    "title": "Chicken Curry",
+    "source": "llm_cached",
+    "before": "Realistic food photography of Chicken Curry, made with olive oil, onion, garlic cloves, boneless skinless chicken breast, curry powder, tomato, fat-free chicken broth, cayenne pepper. The finished dish served on a plate, natural lighting, close-up, appetizing.",
+    "after": "Realistic food photography of Chicken curry with tender chicken pieces, soft onions and tomatoes in a golden yogurt-thickened sauce, served over couscous on a plate, scattered with plump raisins. Natural lighting, close-up, appetizing."
+  }
+]

@@ -4,12 +4,15 @@ Actual downloaded and counted records:
 
 | Dataset | Local files | Count / usage |
 | --- | --- | --- |
-| Food.com, Kaggle irkaal version 2 | `data/raw/foodcom/recipes.csv` | 522,517 recipes |
+| Food.com, Kaggle irkaal version 2 | `data/raw/foodcom/recipes.csv` or hand-unzipped `data/raw/archive/recipes.csv` (scripts check both) | 522,517 recipes |
 | Same source | `data/raw/foodcom/reviews.csv` | 1,401,982 reviews; not used by current ranking |
 | Prepared starter | `data/processed/foodcom_starter.jsonl` | First 5,000 valid short recipes; not random |
-| Photo category extension | `data/processed/foodcom_photo_extension.jsonl` | 106 additional unique recipes to expand five-category coverage; source IDs pinned in photo_extension_ids.json |
+| Photo category extension (legacy) | `data/processed/foodcom_photo_extension.jsonl` | 106 recipes added when only five dish categories existed; superseded by the full Food.com import; its generator script has been removed |
 | Official Food-101 archive | `data/raw/food-101.tar.gz` | Complete 101-class / 101,000-image archive |
-| Extracted supported classes | `data/raw/food101/food-101/images/` | 5 classes × 1,000 images; only these classes extracted |
+| Extracted Food-101 | `data/raw/food-101/food-101/images/` | All 101 classes × 1,000 images; split by `CNN/prepare_data.py` into 60,600 / 15,150 / 25,250 (train / validation / official test) |
+| Dish category list | `data_metadata/food101_classes.json` | The 101 Food-101 class names (= CNN labels, = `/api/dish-categories`); every category uses the same recipe-title rule in `backend/app/dishes.py` |
+| Full Food.com import (recommended) | app DB `recipes.sqlite3` via `scripts/import_foodcom_full.py` | Mains, breakfast, desserts, drinks and breads with a heuristic `meal_type`; components (sauces, dressings, crusts, doughs) and non-food entries skipped; counts in `evaluation/results/foodcom_import_summary.json`. See `docs/recipe-matching.zh.md` |
+| Ingredient vocabulary | `data_metadata/ingredient_vocabulary.json` | 603 canonical ingredients built from Food.com ingredient names by `scripts/build_ingredient_vocabulary.py`; 93.9% occurrence coverage; generated, needs human review. See `docs/recipe-matching.zh.md` |
 | Image split manifests | `data/processed/food101/{train,validation,test}.jsonl` | 3,000 / 750 / 1,250 images, disjoint |
 
 The app contains **5,106 real recipes + 6 labeled illustrative fixtures**. Real records preserve source dataset ID, original title/steps, textual quantities and ingredient names (`source_name`). Source URLs are constructed from IDs, not individually live-verified. Ingredient aliases are limited; source `rice` stays `rice_unspecified` rather than being assumed raw or cooked. Units and cuisine are not invented. Starter records have positive known time <=120 minutes and <=15 ingredients; photo extension allows <=25 ingredients. These selection rules introduce coverage bias.
@@ -24,8 +27,7 @@ The app contains **5,106 real recipes + 6 labeled illustrative fixtures**. Real 
 
 ## Reproduction
 
-Run `scripts/download_data.sh`, `prepare_foodcom.py`, `import_foodcom.py`, `extend_photo_recipes.py` and import its output. For CNN run `prepare_food101.py` then `train_cnn.py`. See repository README for exact commands. Real data lives in ignored `data/`; it is not automatically imported by server startup. Existing six fixtures are separate records with `demo-` IDs and explicit provenance.
+Run `scripts/download_data.sh`, `prepare_foodcom.py`, `import_foodcom.py`, or the full import. For the CNN run `CNN/prepare_data.py`, `CNN/train.py` and `CNN/evaluate.py` (see `CNN/README.md`). See repository README for exact commands. Real data lives in ignored `data/`; it is not automatically imported by server startup. Existing six fixtures are separate records with `demo-` IDs and explicit provenance.
 
 `demo_recipes.json` remains project-authored AI-assisted illustrative material, not verified Chinese recipe data. No images from Food-101 are assumed to correspond to individual Food.com records. Photo-to-recipe mapping is a documented heuristic requiring category confirmation, and still needs human relevance evaluation.
 
-`boston_food_resources.json` is the validated, human-reviewed starter registry for recurring free-food programs. Each entry must use a declared HTTPS source, a unique ID, an explicit review date and a valid recurring schedule. Editing this file expands or corrects the reviewed directory without changing Python source; runtime source checks still do not establish live stock or holiday availability.

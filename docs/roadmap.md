@@ -5,15 +5,14 @@ Status date: 2026-11-22.
 ## Implemented in source
 
 - React/FastAPI/SQLite application with validation and provider fallbacks.
-- Deterministic recipe recommendation with exclusions, time limits, dataset selection, meal filtering and confirmed five-category search.
+- Deterministic recipe recommendation with exclusions, time limits, dataset selection, meal filtering and confirmed dish-category search (any of the 101 Food-101 categories, one generic title rule).
 - Optional semantic reranking through Sentence Transformers or Ollama embeddings.
 - Ollama explanation adapter with structured output checks and template fallback.
 - Diffusers generation adapter plus SQLite-backed single-worker image jobs and queued-job cancellation.
 - ResNet18 upload/classification contract and user category confirmation.
 - Up to three ingredient photos with conservative VLM text parsing and user correction.
-- Lifestyle-goal meal planning with explicit non-clinical limitations.
-- Boston.gov events, Census geocoding and reviewed free-food resource aggregation.
-- Reproducible Food.com and five-class Food-101 preparation scripts.
+- Optional eating focus (balanced / more protein / more vegetables & beans) as a soft, non-clinical rerank in recommendations.
+- Reproducible Food.com preparation and full 101-class Food-101 CNN pipeline (`CNN/`).
 - Windows download/setup scripts and CNN, retriever, LLM LoRA, VLM LoRA and Diffusion LoRA training entry points.
 
 ## Verified now
@@ -33,7 +32,7 @@ Committed evaluation reports describe a previous provisioned environment with 5,
 
 1. Download and checksum Food.com and Food-101 into the documented paths.
 2. Run preparation/import and verify the real recipe count in `/api/health`.
-3. Re-run the five-class CNN on the Windows CUDA environment and save the checkpoint and fresh metrics.
+3. Done: 101-class CNN trained on Windows CUDA; checkpoint local, metrics in `evaluation/results/cnn_test_metrics.json`.
 4. Construct, review and split task-specific retriever, LLM and VLM training datasets.
 5. Select licensed base models, train adapters, evaluate held-out quality and document conversion into the runtime format.
 6. Add independent human relevance, factuality and image-quality evaluation.

@@ -11,8 +11,10 @@ def test_hybrid_keeps_hard_filters(monkeypatch):
         return [.8] * len(recipes)
     monkeypatch.setattr(main, 'semantic_scores', scores)
     with TestClient(main.app) as client:
-        data = client.post('/api/recommend', json={'ingredients':['tomato','egg'], 'excluded_ingredients':['egg'], 'max_cooking_time':20}).json()
-    assert data['ranking_method'] == 'hybrid_semantic_v1'
+        plain = client.post('/api/recommend', json={'ingredients':['tomato','egg'], 'max_cooking_time':20}).json()
+        assert not seen and plain['ranking_method'] == 'ingredient_rules_v2' and plain['semantic_status'] == 'not_requested'   # no description: rules rank
+        data = client.post('/api/recommend', json={'ingredients':['tomato','egg'], 'excluded_ingredients':['egg'], 'max_cooking_time':20, 'craving':'something fresh'}).json()
+    assert data['ranking_method'] == 'hybrid_semantic_craving_v1'
     assert seen
     assert all(r['total_minutes'] <= 20 and 'egg' not in [i['name'] for i in r['ingredient_items']] for r in seen)
     assert all('semantic_similarity' in r['match_factors'] for r in data['recommendations'])
@@ -78,6 +80,45 @@ def test_openai_explanation_and_grounding_fallback(monkeypatch):
         assert fallback["is_llm_generated"] is False
 
 
+def test_compatible_endpoint_tries_models_in_order(monkeypatch):
+    base = "https://dashscope.aliyuncs.com/compatible-mode/v1"
+    monkeypatch.setenv("OPENAI_API_KEY", "fake-test-key")
+    monkeypatch.setenv("OPENAI_BASE_URL", base + "/")
+    monkeypatch.setenv("OPENAI_MODEL", "quota-used-up, bad-format ,good-model")
+    calls = []
+
+    def complete(url, *, headers, json, timeout):
+        assert url == base + "/chat/completions"
+        assert headers["Authorization"] == "Bearer fake-test-key"
+        # Compatible mode: JSON mode and max_tokens, no OpenAI-only fields.
+        assert json["response_format"] == {"type": "json_object"}
+        assert json["max_tokens"] == 600
+        assert json["enable_thinking"] is False
+        assert "store" not in json and "max_completion_tokens" not in json
+        calls.append(json["model"])
+        request = httpx.Request("POST", url)
+        if json["model"] == "quota-used-up":
+            return httpx.Response(403, json={"error": {"code": "AllocationQuota.FreeTierOnly"}}, request=request)
+        if json["model"] == "bad-format":
+            return httpx.Response(200, json={"choices": [{"message": {"content": "not json"}}]}, request=request)
+        content = '{"recipe_id":"demo-001","explanation":"A short recipe explanation."}'
+        return httpx.Response(200, json={"choices": [{"message": {"content": content}}]}, request=request)
+
+    monkeypatch.setattr(services.httpx, "post", complete)
+    with TestClient(main.app) as client:
+        result = client.post("/api/explain", json={"recipe_id": "demo-001"}).json()
+    assert calls == ["quota-used-up", "bad-format", "good-model"]
+    assert result["is_llm_generated"] is True
+    assert result["text"] == "A short recipe explanation."
+
+    calls.clear()
+    monkeypatch.setenv("OPENAI_MODEL", "quota-used-up")
+    with TestClient(main.app) as client:
+        fallback = client.post("/api/explain", json={"recipe_id": "demo-001"}).json()
+    assert calls == ["quota-used-up"]
+    assert fallback["provider"] == "template"
+
+
 def test_image_generation_saves_asset(monkeypatch,tmp_path):
     monkeypatch.setenv('DIFFUSION_MODEL','test')
     class Image:
@@ -90,6 +131,13 @@ def test_image_generation_saves_asset(monkeypatch,tmp_path):
     result=services.generate_recipe_image(recipe,tmp_path)
     assert result['is_ai_generated'] is True
     assert (tmp_path/result['url'].split('/')[-1]).read_bytes()==b'test-image'
+
+
+def test_image_prompt_puts_subject_first():
+    recipe = {'title': 'Tomato and Egg Fried Rice', 'ingredient_items': [{'name': 'egg'}, {'name': 'salt'}], 'steps': ['Stir fry everything.']}
+    assert services.image_prompt(recipe, 'a bowl of fried rice').startswith('Realistic food photography of a bowl of fried rice.')
+    assert services.image_prompt(recipe).startswith('Realistic food photography of Tomato and Egg Fried Rice, served on a plate.')
+    assert services.image_prompt({'title': 'x', 'ingredient_items': [], 'image_description_en': 'A bowl of ramen'}).startswith('Realistic food photography of A bowl of ramen.')
 
 
 def test_image_upload_limit():
@@ -143,3 +191,10 @@ def test_image_job_api_contract(monkeypatch):
         assert created.status_code==202 and created.json()['status']=='queued'
         assert client.get('/api/image-jobs/job-1').json()['status']=='completed'
         assert client.delete('/api/image-jobs/job-1').json()['status']=='cancelled'
+
+
+def test_cnn_paths_relative_to_repository_root(tmp_path):
+    root=services.PROJECT_ROOT
+    assert (root/'backend'/'app'/'ai'/'services.py').is_file()
+    assert services.project_path('models/cnn/best.pt')==root/'models'/'cnn'/'best.pt'
+    assert services.project_path(str(tmp_path/'x.pt'))==tmp_path/'x.pt'

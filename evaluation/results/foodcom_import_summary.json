@@ -1,0 +1,22 @@
+{
+  "source_file": "recipes.csv",
+  "rows_read": 522517,
+  "imported": 479165,
+  "imported_by_meal_type": {
+    "main": 307526,
+    "dessert": 100548,
+    "bread": 27819,
+    "beverage": 23836,
+    "breakfast": 19436
+  },
+  "skipped": {
+    "component": 37457,
+    "no_ingredients": 2204,
+    "no_time": 2130,
+    "non_food": 931,
+    "parse_error": 628,
+    "no_steps": 2
+  },
+  "seconds": 111.6,
+  "classification": "Food.com RecipeCategory, then Keywords, then title rules (backend/app/recipe_index.py); heuristic, not verified labels."
+}

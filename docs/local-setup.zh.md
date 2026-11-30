@@ -51,11 +51,10 @@ npm run dev
 ## 完整功能所需的额外准备
 
 1. 按 `windows-training.zh.md` 下载并处理 Food.com 与 Food-101。
-2. 导入 Food.com 后才会出现真实食谱和真实数据餐食计划。
+2. 导入 Food.com 后才会出现真实食谱。
 3. 在 `.env` 中选择实际存在的 Ollama、Embedding、Diffusion 和 CNN 路径。
 4. 当前 CNN 必须先重新训练或取得可信 checkpoint。
 5. Ollama 服务及其模型需要单独安装/拉取；本项目没有自动下载。
-6. 对 Boston 在线数据功能，需要允许访问 Boston.gov、美国 Census Geocoder 和登记的资源来源。
 
 ## 已验证范围
 
@@ -66,3 +65,19 @@ npm run dev
 - Diffusers 官方训练示例能够加载；`torchao` 缺失仅对使用 torchao 序列化的特定 checkpoint 有影响，当前流程不依赖它。
 
 这些验证没有替代真实数据下载、模型权重下载或完整训练。
+
+## 本地 Diffusion 出图（NVIDIA 显卡）
+
+在 RTX 4050 Laptop（6GB 显存）上验证过：`stabilityai/sd-turbo`，fp16，4 步，512px；每张约 0.5–1.3 秒，显存峰值约 3GB。
+
+1. 安装 CUDA 版 PyTorch 和 Diffusion 依赖。torch 2.15.0 只有 cu132 版本，驱动需支持 CUDA 13.2 及以上，可用 `nvidia-smi` 查看：
+   ```
+   .venv\Scripts\python -m pip install --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple torch==2.15.0+cu132 torchvision==0.29.2+cu132 diffusers==0.39.0 transformers==4.57.6 accelerate==1.16.0 safetensors==0.8.0
+   ```
+2. 在 `.env` 中设置 `AI_DEVICE=cuda`、`DIFFUSION_MODEL=stabilityai/sd-turbo`、`DIFFUSION_UNLOAD_AFTER_GENERATION=0`（模型常驻显存，之后的图更快）。
+3. 重启后端。第一次点击 "Imagine this dish" 时会从 Hugging Face 下载约 2.6GB 的权重，并缓存到 `~/.cache/huggingface`。
+
+注意：
+- sd-turbo 使用 Stability AI 的非商业许可，只适用于课程和研究用途。
+- 生成的图片只是概念图，可能出现菜谱里没有的食材，页面上会标注为 AI 生成。
+- sd-turbo 的流水线不带安全过滤器。

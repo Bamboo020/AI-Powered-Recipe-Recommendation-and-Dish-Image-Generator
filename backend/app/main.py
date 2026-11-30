@@ -4,17 +4,18 @@ import os
 from pathlib import Path
 import re
 import sqlite3
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.staticfiles import StaticFiles
-from .ai.services import AIUnavailable, configured_services, semantic_scores, explain_recipe, generate_recipe_image, classify_image
+from threading import Thread
+from .ai.services import AIUnavailable, configured_services, semantic_scores, explain_recipe, generate_recipe_image, classify_image, ingredient_semantic_matches, warm_encoder
+from . import ingredient_vocab as vocab
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Literal
-from .dishes import DISH_PATTERNS, matches_dish, is_meal_candidate
-from .planner import GOALS, PlanRequest, plan
-from .events import EventsUnavailable, get_events
+from .dishes import DISH_CATEGORIES, dish_label, is_meal_candidate, title_like_terms, title_match
+from .focus import FOCUS_OPTIONS, focus_fit
 from .image_jobs import ImageJobConflict, ImageJobManager, ImageJobNotFound
-from .ingredient_rules import contains_excluded
+from . import recipe_index
 
 from dotenv import load_dotenv
 
@@ -36,8 +37,13 @@ def normalize(value: str) -> str:
 
 
 def read_recipes():
+    """Every payload. Offline scripts only: request handlers use the SQL index instead."""
     with sqlite3.connect(DB_PATH) as connection:
         return [json.loads(row[0]) for row in connection.execute("SELECT payload FROM recipes ORDER BY recipe_id")]
+
+
+def connect():
+    return sqlite3.connect(DB_PATH)
 
 
 @asynccontextmanager
@@ -45,10 +51,15 @@ async def lifespan(app):
     global _image_jobs
     IMAGE_DIR.mkdir(parents=True, exist_ok=True)
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(DB_PATH) as connection:
-        connection.execute("CREATE TABLE IF NOT EXISTS recipes (recipe_id TEXT PRIMARY KEY, payload TEXT NOT NULL)")
-        for recipe in json.loads((ROOT / "data_metadata/demo_recipes.json").read_text()):
-            connection.execute("INSERT INTO recipes VALUES (?, ?) ON CONFLICT(recipe_id) DO UPDATE SET payload=excluded.payload", (recipe["recipe_id"], json.dumps(recipe, ensure_ascii=False)))
+    with connect() as connection:
+        recipe_index.ensure_schema(connection)
+        recipe_index.upsert_many(connection, json.loads((ROOT / "data_metadata/demo_recipes.json").read_text(encoding="utf-8")))
+        # Databases imported before the index existed get indexed once here.
+        recipe_index.index_missing(connection)
+        recipe_index.index_fts_missing(connection)
+    if os.getenv("EMBEDDING_MODEL") and not os.getenv("OLLAMA_EMBED_MODEL"):
+        # Load the sentence encoder in the background so the first description search is not the one that waits.
+        Thread(target=warm_encoder, daemon=True).start()
     try:
         yield
     finally:
@@ -82,22 +93,48 @@ class RecipeRequest(BaseModel):
     excluded_ingredients: list[str] = Field(default_factory=list, max_length=50)
     top_k: int = Field(default=3, ge=1, le=10)
 
-    dish_category: Literal['fried_rice', 'omelette', 'pizza', 'ramen', 'dumplings'] | None = None
+    # Any of the 101 Food-101 categories (same names as the CNN labels); all use the same title rule.
+    dish_category: str | None = Field(default=None, max_length=60)
     dataset: Literal['all', 'real', 'demo'] = 'all'
     meal_only: bool = False
+    # Dish type stored at import (Food.com category/keywords/title). 'any' = every imported type.
+    meal_type: Literal['main', 'breakfast', 'dessert', 'beverage', 'bread', 'any'] = 'main'
+    # Optional soft rerank by rough food groups (backend/app/focus.py); never a filter.
+    focus: Literal[FOCUS_OPTIONS] = 'any'
+    # Optional free-text description ("a light soup"): adds a keyword recall route and ranks by semantic
+    # similarity to it. Data only; it is never sent to an LLM and cannot loosen the hard filters.
+    craving: str | None = Field(default=None, max_length=200)
+
+    @field_validator("craving")
+    @classmethod
+    def clean_craving(cls, value):
+        value = re.sub(r"\s+", " ", value or "").strip()
+        return value or None
 
     @model_validator(mode='after')
     def require_query(self):
-        if not self.ingredients and not self.dish_category:
-            raise ValueError('Provide ingredients or a confirmed dish category')
+        if not self.ingredients and not self.dish_category and not self.craving:
+            raise ValueError('Provide ingredients, a confirmed dish category or a description')
         return self
+
+    @field_validator("dish_category")
+    @classmethod
+    def known_dish(cls, value):
+        if value is not None and value not in DISH_CATEGORIES:
+            raise ValueError("Unknown dish category; use one of the 101 names from /api/dish-categories")
+        return value
 
     @field_validator("ingredients", "excluded_ingredients")
     @classmethod
-    def clean_ingredients(cls, values):
+    def clean_ingredients(cls, values, info):
         if any(not v.strip() or len(v) > 80 for v in values):
             raise ValueError("Ingredients must contain 1–80 non-whitespace characters")
-        return sorted(set(normalize(v) for v in values))
+        # Only vocabulary ingredients are accepted, so both sides of a match use the same IDs.
+        purpose = "exclude" if info.field_name == "excluded_ingredients" else "have"
+        ids, rejected = vocab.resolve_user_ingredients(values, purpose)
+        if rejected:
+            raise ValueError("Choose ingredients from the ingredient list (cooked and uncooked rice are separate). Not recognized: " + ", ".join(rejected[:5]))
+        return ids
 
 
 class SelectedRecipe(BaseModel):
@@ -105,78 +142,161 @@ class SelectedRecipe(BaseModel):
 
 
 def find_recipe(recipe_id):
-    for recipe in read_recipes():
-        if recipe["recipe_id"] == recipe_id:
-            return recipe
-    raise HTTPException(status_code=404, detail="Recipe not found")
+    with connect() as connection:
+        found = recipe_index.load_payloads(connection, [recipe_id])
+    if not found:
+        raise HTTPException(status_code=404, detail="Recipe not found")
+    return found[0]
 
 
 @app.get("/api/health")
 def health():
-    recipes = read_recipes()
-    real = sum(r['recipe_id'].startswith('foodcom-') for r in recipes)
-    return {"status": "ok", "recipe_count": len(recipes), "real_recipe_count": real, "demo_recipe_count": len(recipes)-real, "dataset": "foodcom_and_labeled_fixtures" if real else "illustrative_demo", "services": configured_services(), "supported_dish_categories": list(DISH_PATTERNS)}
+    with connect() as connection:
+        total, real = connection.execute("SELECT COUNT(*), COALESCE(SUM(is_real), 0) FROM recipe_meta").fetchone()
+        by_type = dict(connection.execute("SELECT meal_type, COUNT(*) FROM recipe_meta GROUP BY meal_type").fetchall())
+    catalog = vocab.vocabulary()[0]
+    return {"status": "ok", "recipe_count": total, "real_recipe_count": real, "demo_recipe_count": total-real, "recipes_by_meal_type": by_type, "dataset": "foodcom_and_labeled_fixtures" if real else "illustrative_demo", "services": configured_services(), "supported_dish_categories": len(DISH_CATEGORIES), "ingredient_vocabulary": {"version": catalog["version"], "size": len(catalog["ingredients"])}}
+
+
+@app.get("/api/ingredients")
+def ingredient_catalog():
+    """Full controlled vocabulary; the picker filters it and calls /suggest for typo/semantic help."""
+    return vocab.public_catalog()
+
+
+@app.get("/api/ingredients/suggest")
+def ingredient_suggest(q: str = Query(min_length=1, max_length=80), limit: int = Query(8, ge=1, le=20),
+                       purpose: Literal["have", "exclude"] = "have"):
+    suggestions = vocab.suggest(q, limit, purpose)
+    semantic_status = "not_needed"
+    if not suggestions:
+        # Layer 3: encoder similarity against vocabulary labels, only when names and typos found nothing.
+        entries = [e for e in vocab.public_catalog()["ingredients"] if purpose == "exclude" or e["selectable"]]
+        matches = ingredient_semantic_matches(q, [e["label"] for e in entries], limit)
+        if matches is None:
+            semantic_status = "unavailable_or_disabled"
+        else:
+            semantic_status = "used"
+            suggestions = [{"id": entries[i]["id"], "label": entries[i]["label"], "match": "semantic", "similarity": round(s, 4)} for i, s in matches]
+    return {"query": q, "suggestions": suggestions, "semantic_status": semantic_status}
+
+
+@app.get("/api/dish-categories")
+def dish_categories():
+    """Dish categories a photo can be confirmed as (the CNN's Food-101 classes), for pickers."""
+    return [{"id": c, "label": dish_label(c)} for c in DISH_CATEGORIES]
+
+
+def title_key(title):
+    """Near-duplicate key: 'Chicken Fried Rice II' and 'Chicken Fried Rice' collide."""
+    text = re.sub(r"[^a-z0-9 ]", " ", title.lower())
+    text = re.sub(r"\s+(?:i{1,3}|iv|v|vi{0,3}|\d+)\s*$", "", re.sub(r"\s+", " ", text).strip())
+    return text.strip()
+
+
+# With a description: wider rule shortlist plus a keyword route, all reranked by semantic similarity.
+CRAVING_RULE_SHORTLIST, CRAVING_KEYWORD_SHORTLIST = 600, 400
 
 
 @app.post("/api/recommend")
 def recommend(request: RecipeRequest):
+    pantry = vocab.pantry_ids()
+    craving = request.craving
     available = set(request.ingredients)
-    excluded = set(request.excluded_ingredients)
-    results = []
+    available_core = available - pantry
+    wanted_cuisine = normalize(request.cuisine)
+    meal_types = ('main', 'breakfast') if request.meal_only else None if request.meal_type == 'any' else (request.meal_type,)
+    if request.dish_category and meal_types is None:
+        meal_types = ('main', 'breakfast', 'dessert', 'bread')  # a dish photo is food: "Hot Apple Pie (Adult Beverage)" is not
+    with connect() as connection:
+        # Hard constraints (time, dish type, dataset, exclusions) are SQL filters; scores can never outweigh them.
+        terms = recipe_index.excluded_terms(connection, vocab.exclusion_terms(request.excluded_ingredients))
+        hard = dict(available_core=available_core, max_minutes=request.max_cooking_time, meal_types=meal_types,
+                    is_real={'real': True, 'demo': False}.get(request.dataset), cuisine=wanted_cuisine,
+                    exclude_terms=terms, min_ingredients=2 if request.meal_only else 0)
+        shortlist = CRAVING_RULE_SHORTLIST if craving else 512 if request.meal_only else 128
+        rows = recipe_index.search(connection, **hard,
+                                   title_patterns=title_like_terms(request.dish_category) if request.dish_category else None,
+                                   limit=None if request.dish_category else shortlist)
+        if request.dish_category:
+            # Confirmed dish: the title must contain the category phrase; titles about the dish rank first.
+            for row in rows:
+                row['dish_match'] = title_match(row['title'], request.dish_category)
+            rows = [row for row in rows if row['dish_match']]
+            rows.sort(key=lambda row: -row['dish_match'])  # stable: keeps the rule-score order within each level
+        eligible_count = len(rows) if request.dish_category else (rows[0]['total'] if rows else 0)
+        rows = rows[:shortlist]  # full payloads only for the shortlist
+        for row in rows:
+            row['route'] = 'rules'
+        # Route 2 for a description: best keyword-index matches under the SAME hard filters, with or
+        # without an ingredient match. Skipped for a confirmed dish, whose title filter already decides.
+        keyword_query = recipe_index.fts_query(craving) if craving and not request.dish_category else None
+        if keyword_query:
+            by_id = {row['recipe_id']: row for row in rows}
+            for row in recipe_index.search(connection, **hard, keyword_query=keyword_query, limit=CRAVING_KEYWORD_SHORTLIST):
+                if row['recipe_id'] in by_id:
+                    by_id[row['recipe_id']]['route'] = 'rules+keywords'
+                else:
+                    row['route'] = 'keywords'
+                    rows.append(row)
+            eligible_count = max(eligible_count, len(rows))
+        payloads = {p['recipe_id']: p for p in recipe_index.load_payloads(connection, [r['recipe_id'] for r in rows])}
     candidates = []
-    for recipe in read_recipes():
-        is_real = recipe['recipe_id'].startswith('foodcom-')
-        if request.dataset == 'real' and not is_real or request.dataset == 'demo' and is_real:
+    for row in rows:
+        recipe = payloads.get(row['recipe_id'])
+        if recipe is None or (request.meal_only and not is_meal_candidate(recipe)):
             continue
-        if request.dish_category and not matches_dish(recipe, request.dish_category):
-            continue
-        if request.meal_only and not is_meal_candidate(recipe):
-            continue
-        needed = {normalize(item["name"]) for item in recipe["ingredient_items"]}
-        if request.meal_only and len(needed) < 2:
-            continue
-        if contains_excluded(needed, excluded) or recipe["total_minutes"] is None or recipe["total_minutes"] > request.max_cooking_time:
-            continue
-        matched = needed & available
-        if not matched and not request.dish_category:
-            continue
-        candidates.append((recipe, needed, matched))
-    eligible_count = len(candidates)
-    # Bound encoder work on real datasets; shortlist by the existing deterministic baseline.
-    candidates.sort(key=lambda entry: (- (.6 * len(entry[2])/len(entry[1]) + .2 * (1-entry[0]['total_minutes']/request.max_cooking_time) + .2 * float(normalize(request.cuisine) in ['any', *entry[0]['cuisine_tags']])), entry[0]['recipe_id']))
-    candidates = candidates[:128]
-    similarities = semantic_scores(" ".join(request.ingredients) + " " + (request.dish_category or '') + " " + normalize(request.cuisine), [r for r, _, _ in candidates])
-    for index, (recipe, needed, matched) in enumerate(candidates):
-        coverage = len(matched) / len(needed)
-        time_fit = 1 - recipe["total_minutes"] / request.max_cooking_time
-        cuisine_fit = float(normalize(request.cuisine) in ["any", *recipe["cuisine_tags"]])
-        factors = {"ingredient_match": round(coverage, 4), "time_fit": round(time_fit, 4), "cuisine_fit": cuisine_fit}
-        score = .6 * coverage + .2 * time_fit + .2 * cuisine_fit
-        if similarities is not None:
+        candidates.append((recipe, row))
+    candidates = candidates[:CRAVING_RULE_SHORTLIST + CRAVING_KEYWORD_SHORTLIST if craving else 128]
+    # The encoder ranks only by a description, and the description alone is its query: ingredients are
+    # already matched exactly by the rules. Without one, rules rank: on the ingredient-reconstruction
+    # benchmark (evaluation/results/retrieval_metrics.json) an ingredient-list query to the encoder cut
+    # hit@3 from 0.45 to 0.10, while a description lifts category precision@3 from 0.05 to 0.525
+    # (craving_metrics.json).
+    similarities = semantic_scores(craving, [recipe for recipe, _ in candidates]) if craving else None
+    relative = None
+    if similarities:
+        # Raw cosine scores bunch in a narrow band (about 0.2-0.6); min-max over the candidates spreads them
+        # to 0-1 so the description can outweigh small ingredient differences. The raw value is still returned.
+        lo, hi = min(similarities), max(similarities)
+        relative = [(x - lo) / (hi - lo) if hi > lo else 1.0 for x in similarities]
+    results = []
+    for index, (recipe, row) in enumerate(candidates):
+        needed = {vocab.canonical_id(i["name"]) for i in recipe["ingredient_items"] if i.get("name")} - {""}
+        core = needed - pantry
+        matched = core & available_core
+        factors = {"dish_title_match": row["dish_match"] / 2} if request.dish_category else {}
+        factors |= {"ingredient_match": round(row["ingredient_match"], 4), "ingredient_coverage": round(row["coverage"], 4),
+                   "ingredient_usage": round(row["usage"], 4), "time_fit": round(row["time_fit"], 4), "cuisine_fit": row["cuisine_fit"]}
+        score = .6 * row["ingredient_match"] + .2 * row["time_fit"] + .2 * row["cuisine_fit"]
+        if relative is not None:
             factors["semantic_similarity"] = round(similarities[index], 4)
-            score = .4 * coverage + .25 * time_fit + .2 * cuisine_fit + .15 * similarities[index]
-        results.append({**recipe, "available_ingredients": sorted(matched), "missing_ingredients": sorted(needed - available), "match_factors": factors, "final_score": round(score, 4), "requested_servings": request.servings, "quantity_note": "Quantities and steps retain the original recipe yield; adjust portions manually.", "llm_explanation": None, "generated_image": {"status": "not_requested" if os.getenv("DIFFUSION_MODEL") else "not_configured", "url": None, "is_ai_generated": False}})
-    results.sort(key=lambda item: (-item["final_score"], item["recipe_id"]))
-    return {"recommendations": results[:request.top_k], "total_candidates": eligible_count, "reranked_candidates": len(results), "confirmed_dish_category": request.dish_category, "category_mapping": "title_keyword_heuristic" if request.dish_category else None, "ranking_method": "hybrid_semantic_v1" if similarities is not None else "ingredient_rules_v1", "semantic_status": "used" if similarities is not None else "unavailable_or_disabled", "dataset_notice": "Food.com records and/or explicitly labeled fixtures, according to dataset selection. Quantities retain source text; aliases and exclusions are limited, not allergy safety guarantees."}
-
-
-@app.get('/api/goals')
-def goals():
-    return [{'id': key, 'label': value[0], 'guidance': value[1]} for key, value in GOALS.items()]
-
-
-@app.get('/api/events/boston')
-def boston_events(refresh: bool = False):
-    from fastapi.responses import JSONResponse
-    try:
-        return JSONResponse(get_events(force_refresh=refresh), headers={'Cache-Control': 'no-store'})
-    except EventsUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-
-
-@app.post('/api/plan')
-def meal_plan(request: PlanRequest):
-    return plan(request, read_recipes(), normalize)
+            factors["semantic_relative"] = round(relative[index], 4)
+            score = .35 * row["ingredient_match"] + .15 * row["time_fit"] + .10 * row["cuisine_fit"] + .40 * relative[index]
+        fit = focus_fit(request.focus, needed)
+        if fit is not None:
+            factors["focus_fit"] = round(fit, 4)
+            score = .8 * score + .2 * fit
+        results.append({**recipe, "available_ingredients": sorted(matched), "missing_ingredients": sorted(core - available),
+                        "pantry_assumed": sorted((needed & pantry) - available), "unused_ingredients": sorted(available_core - matched),
+                        "match_factors": factors, "final_score": round(score, 4), "retrieval_route": row["route"], "requested_servings": request.servings,
+                        "quantity_note": "Quantities and steps retain the original recipe yield; adjust portions manually.", "llm_explanation": None,
+                        "generated_image": {"status": "not_requested" if os.getenv("DIFFUSION_MODEL") else "not_configured", "url": None, "is_ai_generated": False}})
+    results.sort(key=lambda item: (-item["match_factors"].get("dish_title_match", 0), -item["final_score"], len(item["missing_ingredients"]), item["recipe_id"]))
+    unique, seen = [], set()
+    for item in results:
+        key = title_key(item["title"])
+        if key not in seen:
+            seen.add(key)
+            unique.append(item)
+    return {"recommendations": unique[:request.top_k], "total_candidates": eligible_count, "reranked_candidates": len(results), "near_duplicates_removed": len(results) - len(unique),
+            "confirmed_dish_category": request.dish_category, "focus": request.focus, "category_mapping": "generic_title_phrase" if request.dish_category else None,
+            "meal_type": 'meal_only' if request.meal_only else request.meal_type,
+            "craving": craving, "keyword_route": bool(keyword_query),
+            "ranking_method": "hybrid_semantic_craving_v1" if relative is not None else "ingredient_rules_v2",
+            "semantic_status": ("used" if similarities is not None else "unavailable_or_disabled") if craving else "not_requested",
+            "pantry_assumption": sorted(pantry),
+            "dataset_notice": "Food.com records and/or explicitly labeled fixtures, according to dataset selection. Ingredient names are mapped to a reviewed vocabulary; salt, pepper, water, oil and sugar are assumed on hand. Dish types are heuristic labels. Quantities retain source text; exclusions are not allergy safety guarantees."}
 
 
 @app.post("/api/explain")
@@ -259,9 +379,3 @@ async def ingredient_photos(request: Request):
     except AIUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-
-@app.get('/api/food-resources/boston')
-def boston_food_resources(refresh: bool = False):
-    from .food_resources import get_food_resources
-    from fastapi.responses import JSONResponse
-    return JSONResponse(get_food_resources(refresh), headers={'Cache-Control':'no-store'})

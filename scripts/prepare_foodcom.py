@@ -54,24 +54,50 @@ def minutes(value):
     return math.ceil(hours*60+mins+seconds/60)
 
 
-def prepare(archive, limit):
-    raw = ROOT / 'data/raw/foodcom'
+# Folders that may hold the unpacked Kaggle files (recipes.csv, reviews.csv), checked in order.
+CSV_DIRS = (ROOT / 'data/raw/foodcom', ROOT / 'data/raw/archive')
+
+
+def find_csv_dir():
+    """Folder with the unpacked Food.com CSVs: data/raw/foodcom (extracted by this script) or data/raw/archive (unzipped by hand)."""
+    for folder in CSV_DIRS:
+        if (folder / 'recipes.csv').is_file():
+            return folder
+    raise FileNotFoundError('Food.com recipes.csv not found. Put the unzipped Kaggle files in data/raw/foodcom/ or data/raw/archive/, '
+                            'or pass --archive with the downloaded zip.')
+
+
+def default_recipes_csv():
+    try:
+        return find_csv_dir() / 'recipes.csv'
+    except FileNotFoundError:
+        return CSV_DIRS[0] / 'recipes.csv'
+
+
+def prepare(archive, limit, csv_dir=None):
     processed = ROOT / 'data/processed'
-    raw.mkdir(parents=True, exist_ok=True)
     processed.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive) as bundle:
-        # Extract only named CSVs; never extract arbitrary archive paths.
-        for name in ('recipes.csv', 'reviews.csv'):
-            target = raw / name
-            if not target.exists() or target.stat().st_size != bundle.getinfo(name).file_size:
-                with bundle.open(name) as source, target.open('wb') as destination:
-                    import shutil
-                    shutil.copyfileobj(source, destination)
+    if csv_dir is None and archive is not None and archive.is_file():
+        raw = CSV_DIRS[0]
+        raw.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive) as bundle:
+            # Extract only named CSVs; never extract arbitrary archive paths.
+            for name in ('recipes.csv', 'reviews.csv'):
+                target = raw / name
+                if not target.exists() or target.stat().st_size != bundle.getinfo(name).file_size:
+                    with bundle.open(name) as source, target.open('wb') as destination:
+                        import shutil
+                        shutil.copyfileobj(source, destination)
+        source_file = archive
+    else:
+        # Already unzipped: read the CSVs where they are.
+        raw = Path(csv_dir) if csv_dir else find_csv_dir()
+        source_file = raw / 'recipes.csv'
     count = selected = rejected = 0
     ids = set()
     fields = []
     examples = processed / 'foodcom_starter.jsonl'
-    with (raw/'recipes.csv').open(newline='', encoding='utf-8-sig') as source, examples.open('w') as output:
+    with (raw/'recipes.csv').open(newline='', encoding='utf-8-sig') as source, examples.open('w', encoding='utf-8') as output:
         reader = csv.DictReader(source)
         fields = reader.fieldnames
         for row in reader:
@@ -110,14 +136,15 @@ def prepare(archive, limit):
         reader = csv.DictReader(source)
         review_fields = reader.fieldnames
         reviews_count=sum(1 for _ in reader)
-    report={'dataset':'irkaal/foodcom-recipes-and-reviews','recipe_rows':count,'review_rows':reviews_count,'starter_rows':selected,'parse_rejections_while_selecting':rejected,'starter_selection':'First valid unique records in source order, positive known TotalTime <=120 min and <=15 ingredients; not a random evaluation sample','recipe_fields':fields,'review_fields':review_fields,'archive_sha256':hashlib.file_digest(archive.open('rb'),'sha256').hexdigest()}
-    (processed/'foodcom_manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+    report={'dataset':'irkaal/foodcom-recipes-and-reviews','recipe_rows':count,'review_rows':reviews_count,'starter_rows':selected,'parse_rejections_while_selecting':rejected,'starter_selection':'First valid unique records in source order, positive known TotalTime <=120 min and <=15 ingredients; not a random evaluation sample','recipe_fields':fields,'review_fields':review_fields,'source_file':source_file.name,'source_sha256':hashlib.file_digest(source_file.open('rb'),'sha256').hexdigest()}
+    (processed/'foodcom_manifest.json').write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     print(json.dumps(report,ensure_ascii=False,indent=2))
 
 
 if __name__ == '__main__':
     parser=argparse.ArgumentParser()
-    parser.add_argument('--archive',type=Path,default=ROOT/'data/raw/foodcom-recipes-and-reviews.zip')
+    parser.add_argument('--archive',type=Path,default=ROOT/'data/raw/foodcom-recipes-and-reviews.zip',help='downloaded zip; used only if it exists and --csv-dir is not given')
+    parser.add_argument('--csv-dir',type=Path,default=None,help='folder with unzipped recipes.csv/reviews.csv (default: data/raw/foodcom or data/raw/archive)')
     parser.add_argument('--limit',type=int,default=5000)
     args=parser.parse_args()
-    prepare(args.archive,args.limit)
+    prepare(args.archive,args.limit,args.csv_dir)

@@ -1,5 +1,4 @@
 import sqlite3
-import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 from app import main, recipe_index
@@ -76,7 +75,7 @@ def test_recipe_vectors_are_encoded_once(monkeypatch):
         def encode(self, texts, normalize_embeddings=True, batch_size=32):
             texts = [texts] if isinstance(texts, str) else texts
             calls.append(list(texts))
-            vectors = np.array([[1.0, 0.0] if 'Soup' in t or 'soup' in t else [0.0, 1.0] for t in texts])
+            vectors = [[1.0, 0.0] if 'Soup' in t or 'soup' in t else [0.0, 1.0] for t in texts]   # plain lists: CI has no numpy
             return vectors
 
     monkeypatch.setattr(services, 'encoder', lambda: Encoder())
@@ -86,7 +85,7 @@ def test_recipe_vectors_are_encoded_once(monkeypatch):
     first = services.recipe_embeddings([services.recipe_text(r) for r in items], [r['recipe_id'] for r in items])
     second = services.recipe_embeddings([services.recipe_text(r) for r in items], [r['recipe_id'] for r in items])
     assert len(calls) == 1 and len(calls[0]) == 2
-    assert all((a == b).all() for a, b in zip(first, second))
+    assert first == second == [[1.0, 0.0], [0.0, 1.0]]
 
 
 def test_recipe_text_is_title_category_keywords_ingredients():

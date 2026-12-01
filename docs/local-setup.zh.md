@@ -55,6 +55,17 @@ npm run dev
 3. 在 `.env` 中选择实际存在的 Ollama、Embedding、Diffusion 和 CNN 路径。
 4. 当前 CNN 必须先重新训练或取得可信 checkpoint。
 5. Ollama 服务及其模型需要单独安装/拉取；本项目没有自动下载。
+6. 语义检索（encoder 类 Transformer）：安装 `backend/requirements-ai.txt`（含 `sentence-transformers`），并在 `.env` 设置 `EMBEDDING_MODEL=sentence-transformers/all-distilroberta-v1`；首次使用会下载约 330 MB 模型。第一次启动后端时会给菜谱库建一次关键词全文索引（47.9 万条约 10 秒）。
+
+## 演示前自检（四个 AI Topic）
+
+后端启动后，在项目根目录运行一条命令，依次真实调用 CNN、DistilRoBERTa、LLM 和 Diffusion，任何一项失败都会返回非零退出码：
+
+```powershell
+.venv\Scripts\python scripts\smoke_ai_topics.py
+```
+
+结果写入 `evaluation/results/ai_topics_smoke.json`。2026-11-30 在 RTX 4050 上四项全部通过：CNN 0.2 秒、语义检索 1.6 秒、LLM 讲解 2.7 秒、出图 12 秒（含 LLM 写画面描述）。网络不稳时可在 `.env` 加 `HF_HUB_OFFLINE=1`，只用本地已下载的模型。
 
 ## 已验证范围
 
@@ -68,13 +79,13 @@ npm run dev
 
 ## 本地 Diffusion 出图（NVIDIA 显卡）
 
-在 RTX 4050 Laptop（6GB 显存）上验证过：`stabilityai/sd-turbo`，fp16，4 步，512px；每张约 0.5–1.3 秒，显存峰值约 3GB。
+在 RTX 4050 Laptop（6GB 显存）上验证过：`stabilityai/sd-turbo`，fp16，2 步，512px；纯生成约 0.35 秒一张（4 步约 0.5 秒），显存峰值约 3GB。项目把 sd-turbo 原样复制到 `models/diffusion/pantry-studio-diffusion/`（附 `SOURCE.json` 记录来源，未微调，不进 Git），`.env` 指向这个文件夹后断网也能出图。步数从 1–4 步的同种子对比中选定，见 `scripts/compare_diffusion_settings.py` 和 `evaluation/diffusion_settings/`。
 
 1. 安装 CUDA 版 PyTorch 和 Diffusion 依赖。torch 2.15.0 只有 cu132 版本，驱动需支持 CUDA 13.2 及以上，可用 `nvidia-smi` 查看：
    ```
    .venv\Scripts\python -m pip install --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple torch==2.15.0+cu132 torchvision==0.29.2+cu132 diffusers==0.39.0 transformers==4.57.6 accelerate==1.16.0 safetensors==0.8.0
    ```
-2. 在 `.env` 中设置 `AI_DEVICE=cuda`、`DIFFUSION_MODEL=stabilityai/sd-turbo`、`DIFFUSION_UNLOAD_AFTER_GENERATION=0`（模型常驻显存，之后的图更快）。
+2. 在 `.env` 中设置 `AI_DEVICE=cuda`、`DIFFUSION_MODEL=stabilityai/sd-turbo`（或已复制好的 `models/diffusion/pantry-studio-diffusion`）、`DIFFUSION_STEPS=2`、`DIFFUSION_UNLOAD_AFTER_GENERATION=0`（模型常驻显存，之后的图更快）。
 3. 重启后端。第一次点击 "Imagine this dish" 时会从 Hugging Face 下载约 2.6GB 的权重，并缓存到 `~/.cache/huggingface`。
 
 注意：

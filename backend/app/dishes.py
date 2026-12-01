@@ -18,15 +18,6 @@ DISH_CATEGORIES = tuple(json.loads((Path(__file__).resolve().parents[2] / "data_
 LINK_WORDS = r"(?:with|in|on|over|and|or|topped|served|stuffed|filled|a|au|aux|de|di|al|alla|w|recipe|bites?|platter|casserole)"
 
 
-def is_meal_candidate(recipe):
-    """Meal-only discovery heuristic; not an assessment of nutrition or source completeness."""
-    text = (recipe.get('title', '')+' '+recipe.get('source_category', '')).lower()
-    if re.search(r'\b(cookies?|cakes?|desserts?|candy|candies|frosting|cocktails?|smoothies?|beverages?|chocolate|brownies?|icing|lemonade|milkshakes?)\b', text):
-        return False
-    category = recipe.get('source_category', '').lower()
-    return not re.search(r'\b(sauces?|dressings?|condiments?|marinades?|seasonings?|beverages?)\b', category)
-
-
 def dish_label(category):
     """'french_onion_soup' -> 'French onion soup'."""
     text = category.replace('_', ' ')

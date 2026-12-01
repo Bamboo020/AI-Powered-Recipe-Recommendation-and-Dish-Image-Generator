@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
 sys.path.insert(0, str(ROOT / "scripts"))
 from app.ingredient_vocab import rule_key  # noqa: E402
-from app.ai.ingredients import VISION_INGREDIENTS  # noqa: E402
+from app.ingredient_vocab import COMMON_INGREDIENTS  # noqa: E402
 from prepare_foodcom import default_recipes_csv, parse_r_list  # noqa: E402
 
 # Assumed to be in every kitchen: never reported as missing, never required for a match.
@@ -73,7 +73,7 @@ def main():
 
     demo = json.loads((ROOT / "data_metadata/demo_recipes.json").read_text(encoding="utf-8"))
     required = {rule_key(i["name"]) for r in demo for i in r["ingredient_items"]}
-    required |= {rule_key(name) for name in VISION_INGREDIENTS} | PANTRY | NOT_SELECTABLE
+    required |= {rule_key(name) for name in COMMON_INGREDIENTS} | PANTRY | NOT_SELECTABLE
     chosen = {key for key, _ in recipe_count.most_common(args.top)} | required
 
     aliases = defaultdict(list)

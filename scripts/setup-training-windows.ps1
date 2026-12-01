@@ -39,7 +39,6 @@ $directories = @(
     'data\processed',
     'data\training\retriever',
     'data\training\llm',
-    'data\training\vlm',
     'training_outputs'
 )
 foreach ($relative in $directories) {

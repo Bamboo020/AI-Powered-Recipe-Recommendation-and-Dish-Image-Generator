@@ -10,10 +10,9 @@ Status date: 2026-11-22.
 - Ollama explanation adapter with structured output checks and template fallback.
 - Diffusers generation adapter plus SQLite-backed single-worker image jobs and queued-job cancellation.
 - ResNet18 upload/classification contract and user category confirmation.
-- Up to three ingredient photos with conservative VLM text parsing and user correction.
 - Optional eating focus (balanced / more protein / more vegetables & beans) as a soft, non-clinical rerank in recommendations.
 - Reproducible Food.com preparation and full 101-class Food-101 CNN pipeline (`CNN/`).
-- Windows download/setup scripts and CNN, retriever, LLM LoRA, VLM LoRA and Diffusion LoRA training entry points.
+- Windows download/setup scripts and CNN, retriever, LLM LoRA and Diffusion LoRA training entry points.
 
 ## Verified now
 
@@ -33,7 +32,7 @@ Committed evaluation reports describe a previous provisioned environment with 5,
 1. Download and checksum Food.com and Food-101 into the documented paths.
 2. Run preparation/import and verify the real recipe count in `/api/health`.
 3. Done: 101-class CNN trained on Windows CUDA; checkpoint local, metrics in `evaluation/results/cnn_test_metrics.json`.
-4. Construct, review and split task-specific retriever, LLM and VLM training datasets.
+4. Construct, review and split task-specific retriever and LLM training datasets.
 5. Select licensed base models, train adapters, evaluate held-out quality and document conversion into the runtime format.
 6. Add independent human relevance, factuality and image-quality evaluation.
 7. Configure a complete demo `.env` without committing local paths or credentials.

@@ -14,9 +14,7 @@ flowchart TD
   API --> LLM[Optional Ollama explanation]
   API --> Diffusion[Optional Diffusers image]
   API --> CNN[Optional ResNet18 category]
-  API --> Vision[Optional Ollama ingredient vision]
   CNN --> Confirm[User confirmation]
-  Vision --> Confirm
 ```
 
 Recommendation remains available without AI providers. Provider errors do not replace the source recipe record.
@@ -44,7 +42,6 @@ The repository currently has no root `.env`, so every optional provider is uncon
 | Ollama LLM | `OLLAMA_MODEL` | No model configured |
 | Diffusers | `DIFFUSION_MODEL`, steps/guidance/device | No base model configured |
 | ResNet18 CNN | `CNN_CHECKPOINT`, `CNN_LABELS_PATH` | Labels present; checkpoint absent |
-| Ollama ingredient vision | `OLLAMA_VISION_MODEL` | No model configured |
 
 ## Model boundaries
 
@@ -60,7 +57,7 @@ The Ollama adapter requests a short JSON object containing the selected `recipe_
 
 The Diffusers adapter produces a separate AI-labeled concept image. CUDA uses FP16. Image jobs are stored in a local ignored SQLite database and processed by one in-process worker. Queued jobs can be cancelled; already-running inference cannot be safely interrupted. There is no production queue, retention policy or multi-process coordination.
 
-The prompt describes the finished dish, not the raw ingredient list (`backend/app/ai/image_prompts.py`). The configured LLM reads the title, ingredients and steps and writes one 12–40 word visual description (cooked texture and color, sauce, vessel, garnish), validated as English JSON and cached per recipe in the ignored `image_prompts.sqlite3`, so each recipe costs at most one LLM call. Without an LLM, a rule-based description is used: a cleaned title, the cooking method found in the steps, visible ingredients without seasonings, and bowl/plate/glass by dish type. The job result returns the prompt and its source (`llm`, `llm_cached`, `rules`, `record`), and the UI shows it under the image. A same-seed before/after comparison of six recipes is in `evaluation/prompt_comparison/`. The base model (sd-turbo, 4 steps, guidance 0) still limits prompt adherence; for example, Pad Thai looks like spaghetti with either prompt.
+The prompt describes the finished dish, not the raw ingredient list (`backend/app/ai/image_prompts.py`). The configured LLM reads the title, ingredients and steps and writes one 12–40 word visual description (cooked texture and color, sauce, vessel, garnish), validated as English JSON and cached per recipe in the ignored `image_prompts.sqlite3`, so each recipe costs at most one LLM call. Without an LLM, a rule-based description is used: a cleaned title, the cooking method found in the steps, visible ingredients without seasonings, and bowl/plate/glass by dish type. The job result returns the prompt and its source (`llm`, `llm_cached`, `rules`, `record`), and the UI shows it under the image. A same-seed before/after comparison of six recipes is in `evaluation/prompt_comparison/`. The base model is an unchanged local copy of sd-turbo named `pantry-studio-diffusion` (`models/diffusion/`, provenance in its `SOURCE.json`; not fine-tuned). It runs 2 steps, guidance 0, 512px: a same-seed comparison of 1–4 steps (`scripts/compare_diffusion_settings.py`, `evaluation/diffusion_settings/`) showed 1–2 steps drawing softer, more natural food and 3–4 steps overdrawing texture, at 0.35 s per image for 2 steps on an RTX 4050. sd-turbo still limits prompt adherence; for example, Pad Thai looks like spaghetti with either prompt.
 
 ### ResNet18 CNN
 
@@ -68,20 +65,3 @@ The classifier expects a trusted ResNet18 state dictionary whose final layer mat
 
 The current model is trained by `CNN/train.py` (ResNet18 fine-tuned end to end on 60,600 Food-101 images, 101 classes); test metrics are in `CNN/README.md`. An older report (`evaluation/results/cnn_metrics.json`) records a five-class frozen-backbone baseline.
 
-### Ingredient-photo vision
-
-One to three validated images are resized and sent to a configured Ollama vision model. Its text is conservatively mapped to a fixed ingredient vocabulary. Suggestions are marked uncertain and require user correction; the feature cannot establish freshness, food safety, allergens or quantities.
-
-## Training entry points
-
-- `CNN/train.py`: 101-class Food-101 fine-tuning (current). `scripts/train_cnn.py`: older five-class frozen-backbone baseline.
-- `scripts/train_retriever.py`: Sentence Transformer training from query/positive/optional-negative JSONL.
-- `scripts/train_llm_lora.py`: chat-style causal-LM LoRA.
-- `scripts/train_vlm_lora.py`: conversational image/text VLM LoRA.
-- `scripts/train-diffusion-lora.ps1`: launcher for the official Diffusers LoRA example.
-
-The scripts and environment are ready, but no new Windows training run has been performed because the required datasets and model weights have not been downloaded.
-
-## Validation boundary
-
-The backend test suite currently passes 46 tests. Training scripts compile and expose their command-line interfaces, CUDA is detected, and the official Diffusers example loads. These checks establish software readiness, not model quality. Historical files in `evaluation/results` must retain their recorded hardware, data and limitations when cited.

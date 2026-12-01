@@ -6,8 +6,8 @@
 
 | 项目要求方向 | 当前源码或证据 | 当前判断 |
 | --- | --- | --- |
-| Web UI/UX | React/Vite 前端与 FastAPI 后端；食谱搜索（含可选饮食侧重）、菜品照片和食材照片入口 | 源码已实现 |
-| 多个 AI Topics | 编码器 Transformer、Ollama LLM、Diffusion、ResNet18 CNN、可选 VLM | 模块接口已实现；课程如何计数仍需 TA 确认 |
+| Web UI/UX | React/Vite 前端与 FastAPI 后端；食谱搜索（含可选饮食侧重和一句话描述）、菜品照片识别 | 源码已实现 |
+| 多个 AI Topics | 编码器 Transformer（DistilRoBERTa）、LLM（qwen4-max）、Diffusion（sd-turbo）、ResNet18 CNN | 模块接口已实现；课程如何计数仍需 TA 确认 |
 | 真实数据 | Food.com 与 Food-101 的下载、处理和导入脚本以及来源元数据已提交 | 当前 `data/` 为空，尚未在本 Windows 检出目录下载或导入 |
 | CNN 图片分类 | `CNN/` 下 101 类 Food-101 数据划分、ResNet18 微调、评估、上传 API、Top-3 和用户确认流程 | 已训练；checkpoint 在本地 `models/cnn/best.pt`（不进 Git），指标见 `CNN/README.md` |
 | 模型训练环境 | `D:\CondaEnvs\myenv` 已验证 CUDA 与训练依赖 | 已准备，但尚未使用当前 Windows 环境完成正式训练 |
@@ -27,7 +27,7 @@
 
 - 不能声称当前检出目录已经包含 5,106 条真实食谱；导入后才会包含。
 - 不能声称当前 Windows 机器已经复现历史 CNN、LLM 或 Diffusion 结果。
-- 不能把 VLM/LLM/Diffusion 的训练入口等同于已经训练出可用模型。
+- 不能把 LLM/Diffusion 的训练入口等同于已经训练出可用模型。
 - 不能保证完全满足课程要求或保证评分。
 
 提交前仍需下载并校验数据、完成当前环境的可复现训练/评估、保存模型与指标、完成人工质量评估，并由团队和 TA 核对课程要求。

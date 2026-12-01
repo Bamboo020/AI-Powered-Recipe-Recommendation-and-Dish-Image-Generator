@@ -12,7 +12,7 @@ from . import ingredient_vocab as vocab
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field, field_validator, model_validator
 from typing import Literal
-from .dishes import DISH_CATEGORIES, dish_label, is_meal_candidate, title_like_terms, title_match
+from .dishes import DISH_CATEGORIES, dish_label, title_like_terms, title_match
 from .focus import FOCUS_OPTIONS, focus_fit
 from .image_jobs import ImageJobConflict, ImageJobManager, ImageJobNotFound
 from . import recipe_index
@@ -89,20 +89,19 @@ class RecipeRequest(BaseModel):
     ingredients: list[str] = Field(default_factory=list, max_length=50)
     max_cooking_time: int = Field(default=30, ge=1, le=1440)
     cuisine: str = Field(default="any", max_length=80)
-    servings: int = Field(default=1, ge=1, le=20)
     excluded_ingredients: list[str] = Field(default_factory=list, max_length=50)
     top_k: int = Field(default=3, ge=1, le=10)
 
     # Any of the 101 Food-101 categories (same names as the CNN labels); all use the same title rule.
     dish_category: str | None = Field(default=None, max_length=60)
     dataset: Literal['all', 'real', 'demo'] = 'all'
-    meal_only: bool = False
     # Dish type stored at import (Food.com category/keywords/title). 'any' = every imported type.
     meal_type: Literal['main', 'breakfast', 'dessert', 'beverage', 'bread', 'any'] = 'main'
     # Optional soft rerank by rough food groups (backend/app/focus.py); never a filter.
     focus: Literal[FOCUS_OPTIONS] = 'any'
-    # Optional free-text description ("a light soup"): adds a keyword recall route and ranks by semantic
-    # similarity to it. Data only; it is never sent to an LLM and cannot loosen the hard filters.
+    # Optional free-text description ("spicy"): keeps only candidates whose title, category or tags contain one of
+    # its words, then ranks them partly by semantic similarity to it. Data only; it is never sent to an LLM and
+    # cannot loosen the hard filters.
     craving: str | None = Field(default=None, max_length=200)
 
     @field_validator("craving")
@@ -194,8 +193,11 @@ def title_key(title):
     return text.strip()
 
 
-# With a description: wider rule shortlist plus a keyword route, all reranked by semantic similarity.
-CRAVING_RULE_SHORTLIST, CRAVING_KEYWORD_SHORTLIST = 600, 400
+# With a description: (1) the top CRAVING_SHORTLIST recipes by the ingredient rules, (2) only those whose title,
+# category or Food.com tags contain a description word, (3) ranked by the combined score below. Fewer than
+# top_k results, or none, is a valid answer. Without ingredients, step 1 recalls by those keywords instead.
+CRAVING_SHORTLIST = 1000
+CRAVING_WEIGHTS = {'ingredient': .35, 'time': .15, 'cuisine': .10, 'semantic': .40}
 
 
 @app.post("/api/recommend")
@@ -205,7 +207,7 @@ def recommend(request: RecipeRequest):
     available = set(request.ingredients)
     available_core = available - pantry
     wanted_cuisine = normalize(request.cuisine)
-    meal_types = ('main', 'breakfast') if request.meal_only else None if request.meal_type == 'any' else (request.meal_type,)
+    meal_types = None if request.meal_type == 'any' else (request.meal_type,)
     if request.dish_category and meal_types is None:
         meal_types = ('main', 'breakfast', 'dessert', 'bread')  # a dish photo is food: "Hot Apple Pie (Adult Beverage)" is not
     with connect() as connection:
@@ -213,8 +215,8 @@ def recommend(request: RecipeRequest):
         terms = recipe_index.excluded_terms(connection, vocab.exclusion_terms(request.excluded_ingredients))
         hard = dict(available_core=available_core, max_minutes=request.max_cooking_time, meal_types=meal_types,
                     is_real={'real': True, 'demo': False}.get(request.dataset), cuisine=wanted_cuisine,
-                    exclude_terms=terms, min_ingredients=2 if request.meal_only else 0)
-        shortlist = CRAVING_RULE_SHORTLIST if craving else 512 if request.meal_only else 128
+                    exclude_terms=terms)
+        shortlist = CRAVING_SHORTLIST if craving else 128
         rows = recipe_index.search(connection, **hard,
                                    title_patterns=title_like_terms(request.dish_category) if request.dish_category else None,
                                    limit=None if request.dish_category else shortlist)
@@ -225,36 +227,35 @@ def recommend(request: RecipeRequest):
             rows = [row for row in rows if row['dish_match']]
             rows.sort(key=lambda row: -row['dish_match'])  # stable: keeps the rule-score order within each level
         eligible_count = len(rows) if request.dish_category else (rows[0]['total'] if rows else 0)
+        craving_words = recipe_index.content_words(craving) if craving else []
+        recall = 'dish_category' if request.dish_category else 'ingredients'
+        if craving and not available_core and not request.dish_category:
+            # Nothing to match ingredients against: step 1 recalls by the description's keywords (same hard filters).
+            keyword_query = recipe_index.fts_query(craving)
+            rows = recipe_index.search(connection, **hard, keyword_query=keyword_query, keyword_limit=5000, limit=shortlist) if keyword_query else []
+            eligible_count, recall = len(rows), 'keywords'
         rows = rows[:shortlist]  # full payloads only for the shortlist
-        for row in rows:
-            row['route'] = 'rules'
-        # Route 2 for a description: best keyword-index matches under the SAME hard filters, with or
-        # without an ingredient match. Skipped for a confirmed dish, whose title filter already decides.
-        keyword_query = recipe_index.fts_query(craving) if craving and not request.dish_category else None
-        if keyword_query:
-            by_id = {row['recipe_id']: row for row in rows}
-            for row in recipe_index.search(connection, **hard, keyword_query=keyword_query, limit=CRAVING_KEYWORD_SHORTLIST):
-                if row['recipe_id'] in by_id:
-                    by_id[row['recipe_id']]['route'] = 'rules+keywords'
-                else:
-                    row['route'] = 'keywords'
-                    rows.append(row)
-            eligible_count = max(eligible_count, len(rows))
         payloads = {p['recipe_id']: p for p in recipe_index.load_payloads(connection, [r['recipe_id'] for r in rows])}
     candidates = []
     for row in rows:
         recipe = payloads.get(row['recipe_id'])
-        if recipe is None or (request.meal_only and not is_meal_candidate(recipe)):
+        if recipe is None:
             continue
         candidates.append((recipe, row))
-    candidates = candidates[:CRAVING_RULE_SHORTLIST + CRAVING_KEYWORD_SHORTLIST if craving else 128]
+    candidates = candidates[:shortlist if craving else 128]
+    filtered_out = 0
+    if craving_words:
+        # Step 2: keep the recipes whose title, category or tags name what the user asked for ("spicy").
+        kept = [(recipe, row) for recipe, row in candidates if recipe_index.keyword_hit(recipe, craving_words)]
+        filtered_out, candidates = len(candidates) - len(kept), kept
     # The encoder ranks only by a description, and the description alone is its query: ingredients are
     # already matched exactly by the rules. Without one, rules rank: on the ingredient-reconstruction
     # benchmark (evaluation/results/retrieval_metrics.json) an ingredient-list query to the encoder cut
-    # hit@3 from 0.45 to 0.10, while a description lifts category precision@3 from 0.05 to 0.525
+    # hit@3 from 0.45 to 0.10, while with a description the encoder lifts category precision@3 from 0.308 (filter only) to 0.517
     # (craving_metrics.json).
-    similarities = semantic_scores(craving, [recipe for recipe, _ in candidates]) if craving else None
+    similarities = semantic_scores(craving, [recipe for recipe, _ in candidates]) if craving and candidates else None
     relative = None
+    craving_words = recipe_index.content_words(craving) if craving else []
     if similarities:
         # Raw cosine scores bunch in a narrow band (about 0.2-0.6); min-max over the candidates spreads them
         # to 0-1 so the description can outweigh small ingredient differences. The raw value is still returned.
@@ -272,14 +273,16 @@ def recommend(request: RecipeRequest):
         if relative is not None:
             factors["semantic_similarity"] = round(similarities[index], 4)
             factors["semantic_relative"] = round(relative[index], 4)
-            score = .35 * row["ingredient_match"] + .15 * row["time_fit"] + .10 * row["cuisine_fit"] + .40 * relative[index]
+            w = CRAVING_WEIGHTS
+            score = (w['ingredient'] * row["ingredient_match"] + w['time'] * row["time_fit"] + w['cuisine'] * row["cuisine_fit"]
+                     + w['semantic'] * relative[index])
         fit = focus_fit(request.focus, needed)
         if fit is not None:
             factors["focus_fit"] = round(fit, 4)
             score = .8 * score + .2 * fit
         results.append({**recipe, "available_ingredients": sorted(matched), "missing_ingredients": sorted(core - available),
                         "pantry_assumed": sorted((needed & pantry) - available), "unused_ingredients": sorted(available_core - matched),
-                        "match_factors": factors, "final_score": round(score, 4), "retrieval_route": row["route"], "requested_servings": request.servings,
+                        "match_factors": factors, "final_score": round(score, 4),
                         "quantity_note": "Quantities and steps retain the original recipe yield; adjust portions manually.", "llm_explanation": None,
                         "generated_image": {"status": "not_requested" if os.getenv("DIFFUSION_MODEL") else "not_configured", "url": None, "is_ai_generated": False}})
     results.sort(key=lambda item: (-item["match_factors"].get("dish_title_match", 0), -item["final_score"], len(item["missing_ingredients"]), item["recipe_id"]))
@@ -291,10 +294,10 @@ def recommend(request: RecipeRequest):
             unique.append(item)
     return {"recommendations": unique[:request.top_k], "total_candidates": eligible_count, "reranked_candidates": len(results), "near_duplicates_removed": len(results) - len(unique),
             "confirmed_dish_category": request.dish_category, "focus": request.focus, "category_mapping": "generic_title_phrase" if request.dish_category else None,
-            "meal_type": 'meal_only' if request.meal_only else request.meal_type,
-            "craving": craving, "keyword_route": bool(keyword_query),
+            "meal_type": request.meal_type,
+            "craving": craving, "recall": recall, "keyword_filter": craving_words, "keyword_filtered_out": filtered_out,
             "ranking_method": "hybrid_semantic_craving_v1" if relative is not None else "ingredient_rules_v2",
-            "semantic_status": ("used" if similarities is not None else "unavailable_or_disabled") if craving else "not_requested",
+            "semantic_status": ("used" if similarities is not None else "no_candidates" if not candidates else "unavailable_or_disabled") if craving else "not_requested",
             "pantry_assumption": sorted(pantry),
             "dataset_notice": "Food.com records and/or explicitly labeled fixtures, according to dataset selection. Ingredient names are mapped to a reviewed vocabulary; salt, pepper, water, oil and sugar are assumed on hand. Dish types are heuristic labels. Quantities retain source text; exclusions are not allergy safety guarantees."}
 
@@ -360,22 +363,4 @@ async def classify_food(request: Request):
     except AIUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
 
-
-@app.post('/api/identify-ingredients')
-async def ingredient_photos(request: Request):
-    from .ai.ingredients import PhotoBatch, identify_ingredients
-    from pydantic import ValidationError
-    from starlette.concurrency import run_in_threadpool
-    content = bytearray()
-    async for chunk in request.stream():
-        content.extend(chunk)
-        if len(content) > 21*1024*1024:
-            raise HTTPException(status_code=413, detail='Upload up to 3 photos, each under 5 MB')
-    try:
-        batch = PhotoBatch.model_validate_json(bytes(content))
-        return await run_in_threadpool(identify_ingredients, batch.images)
-    except (ValueError, ValidationError) as exc:
-        raise HTTPException(status_code=422, detail='Use 1 to 3 valid JPG, PNG or WebP images, each under 5 MB and 16 megapixels') from exc
-    except AIUnavailable as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
 

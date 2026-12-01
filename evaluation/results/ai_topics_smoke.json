@@ -1,0 +1,41 @@
+{
+  "base": "http://127.0.0.1:8000",
+  "services": {
+    "semantic_encoder": "configured_unverified",
+    "llm": "configured_unverified",
+    "diffusion": "configured_unverified",
+    "cnn": "configured_unverified",
+    "ingredient_vision": "not_configured"
+  },
+  "checks": [
+    {
+      "topic": "CNN",
+      "model": "ResNet18 (Food-101, 101 classes)",
+      "ok": true,
+      "detail": "pulled_pork_sandwich 28%, hamburger 19%, eggs_benedict 10%",
+      "seconds": 0.03
+    },
+    {
+      "topic": "encoder Transformer",
+      "model": "DistilRoBERTa",
+      "ok": true,
+      "detail": "hybrid_semantic_craving_v1, 3/3 soups: ['Very Simple Hot Dog Soup', 'Quick and Easy Garlic Soup for One', 'Wine Soup']",
+      "seconds": 0.98
+    },
+    {
+      "topic": "LLM (decoder)",
+      "model": "configured LLM",
+      "ok": true,
+      "detail": "provider=openai: Very Simple Hot Dog Soup is a quick dish from Food.com, categorized as Lunch/Snacks and ta...",
+      "seconds": 3.83
+    },
+    {
+      "topic": "Diffusion",
+      "model": "sd-turbo + LLM description",
+      "ok": true,
+      "detail": "stabilityai/sd-turbo, prompt from llm_cached: Realistic food photography of Hot dog soup with blended stewed tomatoes in a dee...",
+      "seconds": 1.01
+    }
+  ],
+  "all_passed": true
+}

@@ -1,67 +1,76 @@
 {
   "seed": 2026,
   "encoder": "sentence-transformers/all-distilroberta-v1",
-  "design": "Does a free-text description steer recommendations? Silver benchmark over the real database.\n\nFor 8 Food.com source categories, each described by a plain phrase (\"a hearty stew\"), 5 seeded recipes of\nthat category give the query ingredients (two of their vocabulary ingredients). Three variants answer\nthe same query:\n  no_description     ingredients only (the product before the description box)\n  keywords_only      + description, keyword recall route, no encoder (rules rank everything)\n  keywords_semantic  + description, keyword route + DistilRoBERTa similarity (the shipped ranking)\nMetric: category precision@3 = share of the top 3 whose source category is the described one;\nplus seed hit@10 (the seed recipe itself in the top 10). Categories and keywords are part of the text\nthat both the keyword index and the encoder read, so this measures steering, not human-judged relevance.\n\n    python scripts/evaluate_craving.py      # needs EMBEDDING_MODEL in .env and the imported database",
+  "design": "Does a free-text description steer recommendations? Silver benchmark over the real database.\n\nFor 8 Food.com source categories, each described by a plain phrase (\"a hearty stew\"), 5 seeded recipes of\nthat category give the query ingredients (two of their vocabulary ingredients). Three variants answer\nthe same query:\n  no_description   ingredients only (the product before the description box)\n  filter_only      + description: top 1000 by ingredient rules, keep those whose title/category/tags name\n                   a description word, rank by rules (no encoder)\n  filter_semantic  the same filter, ranked with DistilRoBERTa similarity (the shipped ranking)\nMetrics: category precision@3 = share of the returned top 3 whose source category is the described one\n(an empty answer counts 0); answered = share of queries with at least one result; results per query (max 3);\nmean ingredient match of the returned top 3; seed hit@10. Categories and tags are part of the text that the\nfilter and the encoder read, so this measures steering, not human-judged relevance.\n\n    python scripts/evaluate_craving.py      # needs EMBEDDING_MODEL in .env and the imported database",
   "summary": {
     "no_description": {
       "queries": 40,
-      "category_precision_at_3": 0.05,
-      "seed_hit_at_10": 0.0,
-      "mean_seconds": 0.57
-    },
-    "keywords_only": {
-      "queries": 40,
       "category_precision_at_3": 0.042,
+      "answered": 1.0,
+      "results_per_query": 3.0,
+      "mean_ingredient_match_top3": 0.817,
       "seed_hit_at_10": 0.025,
-      "mean_seconds": 0.392
+      "mean_seconds": 0.205
     },
-    "keywords_semantic": {
+    "filter_only": {
       "queries": 40,
-      "category_precision_at_3": 0.525,
-      "seed_hit_at_10": 0.2,
-      "mean_seconds": 0.725
+      "category_precision_at_3": 0.308,
+      "answered": 1.0,
+      "results_per_query": 2.95,
+      "mean_ingredient_match_top3": 0.68,
+      "seed_hit_at_10": 0.15,
+      "mean_seconds": 0.212
+    },
+    "filter_semantic": {
+      "queries": 40,
+      "category_precision_at_3": 0.517,
+      "answered": 1.0,
+      "results_per_query": 2.95,
+      "mean_ingredient_match_top3": 0.574,
+      "seed_hit_at_10": 0.225,
+      "mean_seconds": 0.586
     }
   },
   "precision_at_3_by_category": {
     "Breakfast": {
-      "no_description": 0.2,
-      "keywords_only": 0.133,
-      "keywords_semantic": 0.733
+      "no_description": 0.133,
+      "filter_only": 0.533,
+      "filter_semantic": 0.933
     },
     "Stew": {
       "no_description": 0.0,
-      "keywords_only": 0.0,
-      "keywords_semantic": 0.267
+      "filter_only": 0.467,
+      "filter_semantic": 0.8
     },
     "Curries": {
       "no_description": 0.0,
-      "keywords_only": 0.0,
-      "keywords_semantic": 0.533
+      "filter_only": 0.067,
+      "filter_semantic": 0.4
     },
     "Chowders": {
       "no_description": 0.067,
-      "keywords_only": 0.067,
-      "keywords_semantic": 0.6
+      "filter_only": 0.133,
+      "filter_semantic": 0.267
     },
     "Savory Pies": {
       "no_description": 0.0,
-      "keywords_only": 0.0,
-      "keywords_semantic": 0.933
+      "filter_only": 0.333,
+      "filter_semantic": 0.733
     },
     "Asian": {
       "no_description": 0.0,
-      "keywords_only": 0.0,
-      "keywords_semantic": 0.267
+      "filter_only": 0.133,
+      "filter_semantic": 0.133
     },
     "Mexican": {
       "no_description": 0.0,
-      "keywords_only": 0.0,
-      "keywords_semantic": 0.133
+      "filter_only": 0.133,
+      "filter_semantic": 0.133
     },
     "Steak": {
       "no_description": 0.133,
-      "keywords_only": 0.133,
-      "keywords_semantic": 0.733
+      "filter_only": 0.667,
+      "filter_semantic": 0.733
     }
   },
   "queries": [
@@ -430,450 +439,14 @@
     "no_description": [
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 11.68800000000192,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Self-Rising Flour",
-          "Homemade Self-Rising Flour - Substitute",
-          "Easy Self-Rising Flour!"
-        ]
-      },
-      {
-        "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
-        "seconds": 0.5149999999994179,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Johns Famous Egg Sandwich",
-          "Grilled Steak Burgers",
-          "Foolproof Scrambled Eggs"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.4059999999954016,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Carrot Halwa With Condensed Milk",
-          "Carrot Raisin Salad",
-          "Catfish Soup"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.6719999999986612,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Sunny Side up Onion Rings",
-          "Scrambled eggs and olives",
-          "Old Fashioned Egg Salad Sandwich"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.17199999999866122,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Guacamaya",
-          "British Beans on Toast",
-          "Replacement / Substitute Campbell's Creamy Ranchero Tomato Soup"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.25,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "The Barefoot Contessa's Parmesan Croutons",
-          "Skillet Parmesan Croutons",
-          "Parmesan Cheese Baskets"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.20300000000133878,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Crispy Fried Shallots",
-          "Microwave Fried Shallots",
-          "Sautéed Spinach Served at the 2013 Obama Inaugural Lunche"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.21899999999732245,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Carrot-Raisin Pb Sandwiches",
-          "Nut Butterfly",
-          "Peanut Butter and Syrup"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.31300000000192085,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Unknownchef86's Easy Beefy Tomato Soup",
-          "BBQ Cherry Tomato and Jalapeno Kebabs",
-          "BLANCHING TOMATOES for COOKING & CANNING"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.5149999999994179,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Caramelized Onion - BBQ",
-          "Caramelized Onion on Your Indoor Grill",
-          "Caramelized Onion and Brie Tarts"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.4219999999986612,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Hot Onions",
-          "Indian Style Omelet-my Mom's Version",
-          "Yummie Turnip Greens"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.2969999999986612,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Grilled Rainbow Peppers (Salad)",
-          "--  Tasty's -- Hidden Mickey Surprise Snack",
-          "Burnt Sugar Toast"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.2180000000007567,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Garlic Carrot Toast",
-          "Quick Carrots With Garlic & Basil",
-          "Carrots Glazed With Basil"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.20300000000133878,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Ingrid Hoffman's Coca-Cola Rice",
-          "Rice Milk Vegan",
-          "Coca-Cola Rice"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.21899999999732245,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Taco Dip",
-          "Chili Salt for French Fries",
-          "Spice Mixture for Meat"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.18800000000192085,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Can-Do Chicken and Biscuits",
-          "Test Title",
-          "Cornflake Chicken"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.3280000000013388,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Puffy Paint",
-          "Finger Paint",
-          "Easy Finger Paint"
-        ]
-      },
-      {
-        "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
-        "seconds": 0.1569999999992433,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Easy Clam Dip",
-          "Thick 'n' Quick Clam Chowder",
-          "Pepper's Clam Dip"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.48400000000401633,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Lebanese Ayran Baalbeck Way",
-          "White Cheese Dip",
-          "My Mommy's Garlic Mashed Potatoes"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.5319999999992433,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Herbed Onions",
-          "Garlic Croutons with Thyme",
-          "Pork Chops With Caramelized Apples"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.20299999999406282,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Cogurt and Crackers",
-          "Juicy Burger",
-          "Vegetable Dip"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.18800000000192085,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Can-Do Chicken and Biscuits",
-          "Test Title",
-          "Cornflake Chicken"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.28100000000267755,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Chicken and Asparagus Stir-Fry",
-          "Kiki's 21 Spice Chicken",
-          "Nickey's Chicken N Asparagus Soup"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.3280000000013388,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Quick and Easy Cream of Chicken Chowder",
-          "Campbell's Broccoli Cheese Chicken",
-          "Cornbread Chicken"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.39099999999598367,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Beefy Cheese Ball",
-          "Posh Beans on Toast",
-          "Smothered Steak"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.15600000000267755,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Red Cooking Wine",
-          "Hpnotiq Sangria",
-          "Wine Spritzer"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.15600000000267755,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Oven Roasted Pesto Shrimp Skewers",
-          "Fast and Easy Shrimp- Frozen and Quickly Cooked",
-          "Shrimp in Pesto Cream"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.5,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Sunny Side up Onion Rings",
-          "Scrambled eggs and olives",
-          "Old Fashioned Egg Salad Sandwich"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.1559999999954016,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Curd Marinade for Barbecues",
-          "Aloo Raita",
-          "Salsa and Coriander Canape"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.34399999999732245,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Baby Spinach Chickpea Salad - Rachael Ray",
-          "Vegan Hummus Omlet (Chickpea)",
-          "Chickpea and Onion Sandwich"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.20300000000133878,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Gfcf Taco Night",
-          "My Awesome Cottage Cheese Tomato Sandwich",
-          "BLANCHING TOMATOES for COOKING & CANNING"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.1559999999954016,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Teletubbies",
-          "Low Fat Italian Chili Rellenos Wrap",
-          "Baby Greens and Goat Cheese Salads"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.25,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Easy Nachos",
-          "Mexicorn Dip",
-          "Chili Cheese Chips"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.1870000000053551,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Chili Dip",
-          "Cool Chili Dip",
-          "Chile-Cilantro Hash Browns"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.14100000000325963,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "I Could Eat Them All Summer Long Open Face Sandwiches",
-          "Simply the Best/Easiest Frito Chili Pie",
-          "Guilt Free Grilled Cheese"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.14100000000325963,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Little's Scallion Oil",
-          "Stir-Fry Pork With Ginger",
-          "Rice Crackers With Goat Cheese and Edamame"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.26600000000325963,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Flash-Cooked Greens With Garlic",
-          "Garlic Puree - Tucson's El Charro",
-          "Red Chili Prawns"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.34399999999732245,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Scrambled Quail Eggs With Chanterelles and Shallots",
-          "Patty Pan Squash Saute",
-          "Crispy Shallots ( Ina Garten Back to Basics)"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.21899999999732245,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Another Weird Pb Sandwich",
-          "Quick and Easy One-Pot Pasta Primavera",
-          "BBQ Cherry Tomato and Jalapeno Kebabs"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.20300000000133878,
-        "method": "hybrid_semantic_v2",
-        "top3_titles": [
-          "Seared Sirloin With Sweet Balsamic Sauce",
-          "Beef and Pork Marinade",
-          "Primo's Fajitas"
-        ]
-      }
-    ],
-    "keywords_only": [
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.8899999999994179,
+        "seconds": 0.39100000000325963,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Self-Rising Flour",
@@ -883,8 +456,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.5630000000019209,
+        "seconds": 0.3279999999940628,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Johns Famous Egg Sandwich",
@@ -894,8 +473,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.4530000000013388,
+        "seconds": 0.3120000000053551,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Carrot Halwa With Condensed Milk",
@@ -905,8 +490,14 @@
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7810000000026776,
+        "seconds": 0.5779999999940628,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Sunny Side up Onion Rings",
@@ -916,8 +507,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.2190000000045984,
+        "seconds": 0.07799999999406282,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Replacement / Substitute Campbell's Creamy Ranchero Tomato Soup",
@@ -927,8 +524,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.4059999999954016,
+        "seconds": 0.13999999999941792,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "The Barefoot Contessa's Parmesan Croutons",
@@ -938,8 +541,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.17199999999866122,
+        "seconds": 0.0629999999946449,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Sautéed Spinach Served at the 2013 Obama Inaugural Lunche",
@@ -949,8 +558,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.23399999999674037,
+        "seconds": 0.10899999999674037,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Nut Butterfly",
@@ -960,8 +575,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.2969999999986612,
+        "seconds": 0.1409999999887077,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Nan's English Muffin, Hummus,  & Tomato Sandwich ( Ww )",
@@ -971,8 +592,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.6100000000005821,
+        "seconds": 0.4220000000059372,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Caramelized Onion - BBQ",
@@ -982,8 +609,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.6719999999986612,
+        "seconds": 0.3129999999946449,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Indian Style Omelet-my Mom's Version",
@@ -993,8 +626,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.48399999999674037,
+        "seconds": 0.25,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Grilled Rainbow Peppers (Salad)",
@@ -1004,8 +643,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.26599999999598367,
+        "seconds": 0.13999999999941792,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Prosciutto and Carrot Bundles",
@@ -1015,8 +660,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.20300000000133878,
+        "seconds": 0.07799999999406282,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Ingrid Hoffman's Coca-Cola Rice",
@@ -1026,8 +677,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.20300000000133878,
+        "seconds": 0.07799999999406282,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Spice Mixture for Meat",
@@ -1037,8 +694,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.4530000000013388,
+        "seconds": 0.1870000000053551,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Can-Do Chicken and Biscuits",
@@ -1048,8 +711,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.4530000000013388,
+        "seconds": 0.25,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Strip Dumplings",
@@ -1059,8 +728,14 @@
       },
       {
         "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.5,
+          0.5
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.13999999999941792,
+        "seconds": 0.031000000002677552,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Pepper's Clam Dip",
@@ -1070,8 +745,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.5780000000013388,
+        "seconds": 0.46899999999732245,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Lebanese Ayran Baalbeck Way",
@@ -1081,8 +762,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.6560000000026776,
+        "seconds": 0.4529999999940628,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Herbed Onions",
@@ -1092,8 +779,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.375,
+        "seconds": 0.09399999999732245,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Tasty Dish's Cottage Cheese Snack",
@@ -1103,8 +796,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.2969999999986612,
+        "seconds": 0.17100000000209548,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Can-Do Chicken and Biscuits",
@@ -1114,8 +813,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.3280000000013388,
+        "seconds": 0.125,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Chicken and Asparagus Stir-Fry",
@@ -1125,8 +830,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": true,
-        "seconds": 0.4219999999986612,
+        "seconds": 0.26600000000325963,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Quick and Easy Cream of Chicken Chowder",
@@ -1136,8 +847,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.5,
+        "seconds": 0.29699999999138527,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Smothered Steak",
@@ -1147,8 +864,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.31199999999807915,
+        "seconds": 0.04700000000593718,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Red Cooking Wine",
@@ -1158,8 +881,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.18800000000192085,
+        "seconds": 0.046999999991385266,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Oven Roasted Pesto Shrimp Skewers",
@@ -1169,8 +898,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7340000000040163,
+        "seconds": 0.5,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Sunny Side up Onion Rings",
@@ -1180,8 +915,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5714,
+          0.5,
+          0.5714
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.14100000000325963,
+        "seconds": 0.03200000000651926,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Curd Marinade for Barbecues",
@@ -1191,8 +932,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.625,
+        "seconds": 0.28100000000267755,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Baby Spinach Chickpea Salad - Rachael Ray",
@@ -1202,8 +949,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.43800000000192085,
+        "seconds": 0.17200000000593718,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Gfcf Taco Night",
@@ -1213,8 +966,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.15600000000267755,
+        "seconds": 0.0629999999946449,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Teletubbies",
@@ -1224,8 +983,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.2180000000007567,
+        "seconds": 0.13999999999941792,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Easy Nachos",
@@ -1235,8 +1000,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.20399999999790452,
+        "seconds": 0.10900000001129229,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Chili Dip",
@@ -1246,8 +1017,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.13999999999941792,
+        "seconds": 0.04700000000593718,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Pepperoni Pizza",
@@ -1257,8 +1034,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.3430000000007567,
+        "seconds": 0.125,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Stir-Fry Pork With Ginger",
@@ -1268,8 +1051,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.4210000000020955,
+        "seconds": 0.25,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Flash-Cooked Greens With Garlic",
@@ -1279,8 +1068,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.5,
+        "seconds": 0.34400000001187436,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Scrambled Quail Eggs With Chanterelles and Shallots",
@@ -1290,8 +1085,14 @@
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.2970000000059372,
+        "seconds": 0.17199999999138527,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Another Weird Pb Sandwich",
@@ -1301,8 +1102,14 @@
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.3129999999946449,
+        "seconds": 0.125,
         "method": "ingredient_rules_v2",
         "top3_titles": [
           "Seared Sirloin With Sweet Balsamic Sauce",
@@ -1311,198 +1118,980 @@
         ]
       }
     ],
-    "keywords_semantic": [
+    "filter_only": [
       {
-        "precision_at_3": 0.6666666666666666,
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 1.110000000000582,
-        "method": "hybrid_semantic_craving_v1",
+        "seconds": 0.3279999999940628,
+        "method": "ingredient_rules_v2",
         "top3_titles": [
-          "Waffles (Pre-1940's)",
-          "Bannock",
-          "Potato Waffles Spiked With Cinnamon and Apples #SP5"
+          "Bisquick Clone",
+          "Simple Vegan Pancakes",
+          "Bannock"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.34400000001187436,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Foolproof Scrambled Eggs",
+          "Corn Beef Hash #5FIX",
+          "Baked Corned Beef Hash and Eggs"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.26600000000325963,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Tasty and Cold Yogurt Shake",
+          "Rich & Creamy, Good-For-You, Cold Oats",
+          "Vanilla Sin Latte"
         ]
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.9530000000013388,
+        "seconds": 0.5310000000026776,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Sunny Side up Onion Rings",
+          "Scrambled eggs and olives",
+          "Eggie Veggie Scramble"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.09399999999732245,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Crunchy Salsa Sandwich",
+          "Bloody Martini",
+          "Healthy, High Fiber, Protein, Low Carb and Calorie Egg Breakfast"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.125,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Delicious Baked Artichoke Hearts",
+          "Valentine Heart Breadsticks",
+          "Sage Sausage Stew"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.3333,
+          0.2857
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.07799999999406282,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Artichoke Heart-Spinach-Mushroom Saute",
+          "Oyster Stew",
+          "Speedy Veggie Stew"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 1,
+        "ingredient_match": [
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.125,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Tasty Low Fat Chicken Stuff for Chicken & Dumplings/Biscuits"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.17200000000593718,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Stewed  Tomatoes and Zucchini",
+          "Stewed Tomato Salad",
+          "Shockingly Sweet Stewed Tomatoes"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.3899999999994179,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Sweet Vegetable Stew",
+          "Quick Beef Stew",
+          "Dayton Steakhouse-Style Stewed Tomatoes"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.34299999999348074,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Non-Bake Spicy Pretzels",
+          "Easy, Spicy, Veggie Grilled Cheese",
+          "Southwest Snackers"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.21800000000803266,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Creole Pork Chop Packets",
+          "Spicy Mexican Corn!",
+          "Spicy Chicken Kabobs"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.15700000000651926,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Vegetable-Orange Juice Cocktail",
+          "Clamato Vampirito",
+          "Tomato Soup for Lovers of Spice!"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5714
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.09399999999732245,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Easy Spanish Rice",
+          "Microwave Biriyani",
+          "Curried Rice With Raisins"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.8,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.09400000001187436,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Spice Mixture for Meat",
+          "Chili Spiced Almonds",
+          "Brinjal Chips"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.20299999999406282,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Rich & Creamy, Good-For-You, Cold Oats",
+          "Blueberry Cream Breve",
+          "Irish Creamy Tea"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5714
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.28199999999196734,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Cream Soup Base / Cream Soup Substitute",
+          "Quick Easy Cream Scones",
+          "Cream of Anything Soup Base - Substitute"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.4,
+          0.4
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.046999999991385266,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Thick 'n' Quick Clam Chowder",
+          "Tex-Mex Clam Chowder",
+          "Easy New England Clam Chowder #5FIX"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.3899999999994179,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Creamy Broccoli Soup",
+          "Rich & Creamy, Good-For-You, Cold Oats",
+          "Blueberry Cream Breve"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.3600000000005821,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Mashed Potatoes With Creamy Goat Cheese #SP5",
+          "Chocolate Cream of Wheat Aka Chocolate Porridge",
+          "Creamy Italian Rice a Roni"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.09299999999348074,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Easy Hamburger Pie",
+          "Mexican Shepherds Pie",
+          "1-2-3-4 Hamburger Pot Pie"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.21899999999732245,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Cornflake Chicken",
+          "Rich & Creamy, Good-For-You, Cold Oats",
+          "Sugar Free Pumpkin Pie Latte"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.15600000000267755,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Raspberry-Barbecue Chicken",
+          "Ranch Wings",
+          "Two-Step Inside-Out Chicken Pot Pie"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.28099999998812564,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Chicken Pot Pie",
+          "Diabetic Bottomless Chicken Pot Pie",
+          "Mama's Super Easy Chicken Pot Pie"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.32800000000861473,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "BBQ Venison Skillet",
+          "Ramen Shepherd's Pie",
+          "Sweating Onions"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.06199999999080319,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "A Vietnamese Fishy Surprise Cocktail!",
+          "Pork Chops With Miso-Red Wine Sauce",
+          "Thai Spinach With Black Pepper & Garlic"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.07800000000861473,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Szechuan Shrimp and Noodle Soup",
+          "Threesome Soup",
+          "Ebichiri - Shrimp With Chili"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.8
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.5149999999994179,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Scrambled eggs and olives",
+          "Indian Style Omelet-my Mom's Version",
+          "Akoori - Indian Scrambled Eggs"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.5714,
+          0.4,
+          0.4
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.046000000002095476,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Kebabs",
+          "Plain Raita",
+          "Onion Salad"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.8,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.3129999999946449,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Creamy Chickpea Salad",
+          "Gondi (Iranian Meatballs)",
+          "Quick Thai Chicken"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5714
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.1879999999946449,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Mexican-Style Chickpeas",
+          "Taco Bell Fiesta Bowls-Copycat",
+          "Spicy Corn With Poblano Peppers"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.062000000005355105,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Green Chili and Cream Cheese Enchiladas",
+          "Oh-So-Good Homemade Tortilla Chips",
+          "Enchiladas Suiza"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.8,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.125,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Easy Nachos",
+          "Mexicorn Dip",
+          "Tortilla Chips (Better Than Restaurants!)"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.8,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.125,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Chorizo Substitute",
+          "Cilantro Carne Asada",
+          "Pork Chops With Chipotle, Onions and Cream"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.06199999999080319,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Mexican Dip - Using Greek Yogurt",
+          "Mexican Pizza Sandwiches",
+          "Easy Chicken Enchilada Crescent Bake"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.5714,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.125,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "P F Chang's Mongolian Beef",
+          "California Carrots",
+          "Grilled Steak With Green Onion and Goat Cheese Topping"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.375,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Hurry-Up Beef & Mixed Vegetable Supper",
+          "garlic -pepper t- bone steaks",
+          "Steam Chicken With Rice Lazy Darren"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.8,
+          0.8
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.35899999999674037,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Bistro Style Flank Steaks",
+          "Flat Iron Steak With Cabernet Sauce",
+          "Filet Mignon Skewers With Balsamic Reduction"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.1880000000091968,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Easy Pork Chops Dinner",
+          "Beef Chow Mein With Black Bean Sauce",
+          "Turkey Mac Dinner"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          0.8
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.125,
+        "method": "ingredient_rules_v2",
+        "top3_titles": [
+          "Seared Sirloin With Sweet Balsamic Sauce",
+          "Beef and Pork Marinade",
+          "Venezuelan Pepito Sandwich - Pepito Venezolano"
+        ]
+      }
+    ],
+    "filter_semantic": [
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 10.281000000002678,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Waffles (Pre-1940's)",
+          "Waffles",
+          "Everyday Waffles"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.5159999999887077,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Old-Fashioned Runny Eggs and Toast",
           "Quick Breakfast Scramble",
-          "Johns Famous Egg Sandwich"
+          "Sunny Toast"
         ]
       },
       {
         "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7969999999986612,
+        "seconds": 0.375,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Breakfast Drink for the Young and Not so Young",
           "Breakfast 1",
-          "Popcorn for Breakfast!?!"
+          "Double Wonderful French Toast"
         ]
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 1.125,
+        "seconds": 0.6720000000059372,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Fried Bread and Eggs",
-          "Scrambled eggs and olives",
-          "Sunny Side up Onion Rings"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.5,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Egg and Salsa on Toast",
-          "British Beans on Toast",
-          "Snappy Eggs"
-        ]
-      },
-      {
-        "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": true,
-        "seconds": 0.8280000000013388,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Sage Sausage Stew",
-          "Campfire Spaghetti",
-          "Black Forest Ham and Brie Open Faced Melts"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.6410000000032596,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Steamed Cockles",
-          "Crispy Fried Shallots",
-          "Sorrel Soup"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.6090000000040163,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Asian Beef \"Spring Rolls\"",
-          "Hearty Vegetable Stew",
-          "Hearty Lentil Stew"
-        ]
-      },
-      {
-        "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
-        "seconds": 0.625,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Unknownchef86's Easy Beefy Tomato Soup",
-          "Very Simple Hot Dog Soup",
-          "Hawaiian Beef Stew"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.9680000000007567,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Caramelized Onion - BBQ",
-          "Delicious Steak With Onion Marinade",
-          "Flank Steak With Grilled Mixed Onions"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 1.1410000000032596,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Onion Sambol",
-          "Indian Style Omelet-my Mom's Version",
-          "Dry and Spicy Curry"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": true,
-        "seconds": 0.8910000000032596,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Chicken Curry Comfort",
-          "Green Pepper and Tomato Curry",
-          "Hawaiian Sweet and Sour Meatballs on a Stick"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.6880000000019209,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Yellow Chicken Curry",
-          "Thai Style Scallops",
-          "My Favourite Curry"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.5619999999980791,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Microwave Biriyani",
-          "Kheer (Indian Rice Pudding)",
-          "Sweet & Spicy Malaysian Chicken Curry"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.6719999999986612,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Brinjal Chips",
-          "Southwestern Spice Mix (For Grilling)",
-          "Chicken and Onion Curry (Murgh Do Pyaja)"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.6869999999980791,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Simple Seafood Chowder",
-          "Cheater (Almost) Instant Creamy Seafood Chowder",
-          "Pearson Clam Chowder"
-        ]
-      },
-      {
-        "precision_at_3": 0.6666666666666666,
-        "seed_hit_at_10": false,
-        "seconds": 0.875,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Mushroom Chowder",
-          "Incredible Clam Chowder",
-          "Cream Soup Base / Cream Soup Substitute"
+          "Old-Fashioned Runny Eggs and Toast",
+          "Breakfast Starter"
         ]
       },
       {
         "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.3333,
+          0.3333,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.17200000000593718,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Wake up Cups",
+          "Easy Core Breakfast Scramble",
+          "Egg and Salsa on Toast"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.6667,
+          0.5
+        ],
         "seed_hit_at_10": true,
-        "seconds": 0.6409999999959837,
+        "seconds": 0.14100000000325963,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Sage Sausage Stew",
+          "Delicious Baked Artichoke Hearts",
+          "Valentine Heart Breadsticks"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.2857,
+          0.3333,
+          0.25
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.10900000001129229,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Speedy Veggie Stew",
+          "Oyster Stew",
+          "Five-Minute Beef Stew"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 1,
+        "ingredient_match": [
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.14100000000325963,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Tasty Low Fat Chicken Stuff for Chicken & Dumplings/Biscuits"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.5,
+          0.4
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.20299999999406282,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Hamburger Stew",
+          "Swiss Steak Stew",
+          "Texas Chili Stew"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.5,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.4220000000059372,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Gypsy Stew -- Midwest 1960s Version",
+          "Mixed Bean Goulash",
+          "Quick Beef Stew"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5714,
+          0.6667
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.7350000000005821,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Onion Sambol",
+          "Indonesian Spice Paste (Sambal)",
+          "Indonesian Rice"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.4444,
+          0.6667,
+          0.4
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.28199999999196734,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Green Pepper and Tomato Curry",
+          "Spicy Chicken Kabobs",
+          "Stir-Fried Shin Ramyun (Spicy Ramen)"
+        ]
+      },
+      {
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.4444,
+          0.4444,
+          0.4
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.1870000000053551,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Yellow Chicken Curry",
+          "Curried Rice With Shrimp",
+          "Orange-Curry Carrots"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.4444,
+          0.6667,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.15600000000267755,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "One Pan Spicy Rice",
+          "Microwave Biriyani",
+          "Savory Curried Rice With Dried Fruit"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.4,
+          0.25,
+          0.3636
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.4379999999946449,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Chicken and Onion Curry (Murgh Do Pyaja)",
+          "Mild Curry Powder",
+          "Mixed Vegetable Curry"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.28100000000267755,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Simple Seafood Chowder",
+          "Creamsicle",
+          "Low-fat Thick and Creamy Chocolate Shake"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5714,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.2970000000059372,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Cream Soup Base / Cream Soup Substitute",
+          "Cream of Anything Soup Base - Substitute",
+          "Mom's Easy Creamed Chipped Beef on Toast"
+        ]
+      },
+      {
+        "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.3333,
+          0.3333
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.20300000000861473,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Thick 'n' Quick Clam Chowder",
@@ -1512,63 +2101,99 @@
       },
       {
         "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7969999999986612,
+        "seconds": 0.4220000000059372,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
-          "White Cheese Dip",
           "Simple Seafood Chowder",
-          "Cheddar Chicken Chowder"
+          "Jessica's Corn and Shrimp Chowder",
+          "Vegetarian Dog Chowder"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.5
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.40600000000267755,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Chocolate Cream of Wheat Aka Chocolate Porridge",
+          "Easiest Creamed Chipped Beef",
+          "Cream Cheese and Jam Breakfast Spread"
         ]
       },
       {
         "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
-        "seconds": 0.875,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.28200000000651926,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
-          "Pork Chops With Caramelized Apples",
-          "Vegetable Chowder",
-          "Churros, Campfire Style"
+          "1-2-3-4 Hamburger Pot Pie",
+          "Easy Hamburger Pie",
+          "Prisum Pie (Cornbread Casserole)"
         ]
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7810000000026776,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Cottage Pie (United Kingdom)",
-          "1-2-3-4 Hamburger Pot Pie",
-          "Fruitful Cottage Parfaits"
-        ]
-      },
-      {
-        "precision_at_3": 1.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.5619999999980791,
+        "seconds": 0.26600000000325963,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Quick and Delicious Chicken Pot Pie",
           "Even Easier Chicken Pot Pie",
-          "Easy Pie Crust - Sweet/Savory"
+          "Easy Fruit Pie"
         ]
       },
       {
         "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.6719999999986612,
+        "seconds": 0.35899999999674037,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
-          "Chicken Pot Pie",
-          "Two-Step Inside-Out Chicken Pot Pie",
-          "Andrea's Chicken Pot Pie"
+          "Chicken, Mushroom & Asparagus Pie",
+          "Andrea's Chicken Pot Pie",
+          "Very Yummy Homemade Pot Pie"
         ]
       },
       {
         "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          1.0
+        ],
         "seed_hit_at_10": true,
-        "seconds": 0.5,
+        "seconds": 0.34400000001187436,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Chicken Pot Pie",
@@ -1577,152 +2202,236 @@
         ]
       },
       {
-        "precision_at_3": 1.0,
+        "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.5714,
+          0.5,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.8910000000032596,
+        "seconds": 0.6719999999913853,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Steak Pie",
-          "Pms Pie",
-          "Cottage Pie (United Kingdom)"
+          "Lazy Steak and Onion Pie",
+          "Simply Cottage Pie #5FIX"
         ]
       },
       {
         "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": true,
-        "seconds": 0.8909999999959837,
+        "results": 3,
+        "ingredient_match": [
+          0.4,
+          0.25,
+          0.3333
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.46900000001187436,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Asian Dipping Sauce for Dumplings and Egg Rolls",
-          "A Vietnamese Fishy Surprise Cocktail!",
-          "Thit Cua Xao Mang Tay Hop (Crab With Asparagus)"
+          "Thai Style Pork With Eggplant",
+          "Gai Pad Khing"
         ]
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.4,
+          0.5,
+          0.4
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.48399999999674037,
+        "seconds": 0.1409999999887077,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Baked Eggs, Peking Style",
           "Naked Shrimp and Chive Dumplings",
-          "Szechuan Shrimp and Noodle Soup"
+          "Asian-Inspired Rice Noodle Soup (Microwave)"
         ]
       },
       {
-        "precision_at_3": 0.3333333333333333,
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          1.0,
+          0.8
+        ],
         "seed_hit_at_10": true,
-        "seconds": 1.1569999999992433,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Scrambled eggs and olives",
-          "Chinese Pork Fried Rice",
-          "Akoori - Indian Scrambled Eggs"
-        ]
-      },
-      {
-        "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
-        "seconds": 0.5930000000007567,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Thai Style Pork With Eggplant",
-          "Plain Raita",
-          "Meet Mersang (Chili Paste)"
-        ]
-      },
-      {
-        "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
         "seconds": 0.625,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
-          "Quick Thai Chicken",
-          "\"Not Asian Food\"",
-          "Curried Chickpeas"
-        ]
-      },
-      {
-        "precision_at_3": 0.0,
-        "seed_hit_at_10": false,
-        "seconds": 0.75,
-        "method": "hybrid_semantic_craving_v1",
-        "top3_titles": [
-          "Tex-Mex Taco Dinner",
-          "Tortilla a La Mexicana",
-          "Mexican Beef and Rice"
+          "Chinese Pork Fried Rice",
+          "Scrambled eggs and olives",
+          "Shami #5FIX"
         ]
       },
       {
         "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.25,
+          0.2857,
+          0.4
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.6100000000005821,
+        "seconds": 0.7350000000005821,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
-          "Enchiladas Suiza",
-          "Green Chili and Cream Cheese Enchiladas",
-          "Mexican Party Wings"
+          "Thai Style Pork With Eggplant",
+          "Meet Mersang (Chili Paste)",
+          "Plain Raita"
         ]
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.4
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.3899999999994179,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Quick Thai Chicken",
+          "Easy Kimchee Jigae",
+          "Gai Choy"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5714,
+          0.5714,
+          0.4444
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.2649999999994179,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Tortilla a La Mexicana",
+          "Mexican Beef and Rice",
+          "Mexican Surprise (Low Carb)"
+        ]
+      },
+      {
+        "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.6667,
+          0.8
+        ],
+        "seed_hit_at_10": false,
+        "seconds": 0.3129999999946449,
+        "method": "hybrid_semantic_craving_v1",
+        "top3_titles": [
+          "Mexican Party Wings",
+          "Enchiladas Suiza",
+          "Green Chili and Cream Cheese Enchiladas"
+        ]
+      },
+      {
+        "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.4,
+          1.0
+        ],
         "seed_hit_at_10": true,
-        "seconds": 0.6409999999959837,
+        "seconds": 0.23500000000058208,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Mexicorn Dip",
-          "Easy Nachos",
-          "Nachos (Real Old Mexico Style)"
+          "Mexican Mystery Meat Munchies",
+          "Easy Nachos"
         ]
       },
       {
         "precision_at_3": 0.0,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.4,
+          0.3636
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.48399999999674037,
+        "seconds": 0.29699999999138527,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Mexican Pizza",
           "Zesty Mexican Snacks",
-          "Blended Salsa (Typical Restaurant Style)"
+          "Mexican Heroes"
         ]
       },
       {
         "precision_at_3": 0.3333333333333333,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.3333,
+          0.6667
+        ],
         "seed_hit_at_10": true,
-        "seconds": 0.4219999999986612,
+        "seconds": 0.125,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Mexican Pizza Sandwiches",
-          "Mexican Chili",
-          "Nachos"
+          "Mexican Hot Dogs",
+          "Mexican Chili"
         ]
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.5,
+          0.5,
+          0.5
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.5629999999946449,
+        "seconds": 0.17200000000593718,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Grilled Steak With Green Onion and Goat Cheese Topping",
-          "Grilled Skirt Steak",
-          "Cajun Steak With Potatoes and Vegetables"
+          "Cajun Steak With Potatoes and Vegetables",
+          "Grilled Filet Mignon Steak Topped With Melted Gorgonzola Cheese"
         ]
       },
       {
         "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.6667,
+          0.5
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7969999999986612,
+        "seconds": 0.3279999999940628,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Hurry-Up Beef & Mixed Vegetable Supper",
           "Vietnamese Style Steak",
-          "Grilled Flat Iron  Steak"
+          "Favorite Grilled Steak"
         ]
       },
       {
         "precision_at_3": 0.6666666666666666,
+        "results": 3,
+        "ingredient_match": [
+          0.8,
+          0.6667,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.7030000000013388,
+        "seconds": 0.5,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Flat Iron Steak With Cabernet Sauce",
@@ -1732,19 +2441,31 @@
       },
       {
         "precision_at_3": 0.3333333333333333,
-        "seed_hit_at_10": false,
-        "seconds": 0.43699999999807915,
+        "results": 3,
+        "ingredient_match": [
+          0.6667,
+          0.5,
+          0.6667
+        ],
+        "seed_hit_at_10": true,
+        "seconds": 0.23399999999674037,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Hawaiian Pink Steak Stacks #5FIX",
-          "Beef Chow Mein With Black Bean Sauce",
-          "Best Hawaiian Steak Stacks #5FIX"
+          "Stroganoff, Italian Style",
+          "Beef Chow Mein With Black Bean Sauce"
         ]
       },
       {
         "precision_at_3": 1.0,
+        "results": 3,
+        "ingredient_match": [
+          1.0,
+          1.0,
+          0.6667
+        ],
         "seed_hit_at_10": false,
-        "seconds": 0.4690000000045984,
+        "seconds": 0.26600000000325963,
         "method": "hybrid_semantic_craving_v1",
         "top3_titles": [
           "Seared Sirloin With Sweet Balsamic Sauce",

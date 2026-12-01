@@ -30,7 +30,7 @@ python scripts/build_ingredient_vocabulary.py
 
 ## 推荐流程
 
-1. **硬过滤（不用 AI）**：数据集、确认的菜品类别、`meal_only`、排除食材（同时检查原始名和标准 ID，按词元边界匹配，宁严勿松）、时长缺失或超时。
+1. **硬过滤（不用 AI）**：数据集、确认的菜品类别、排除食材（同时检查原始名和标准 ID，按词元边界匹配，宁严勿松）、时长缺失或超时。
 2. **候选**：至少命中一个用户食材（常备调料不算），或用户确认了菜品类别。
 3. **打分（每项都返回在 `match_factors` 中）**：
    - `ingredient_coverage` = 命中数 / 菜谱需要的非常备食材数（你有这道菜多少）
@@ -41,10 +41,10 @@ python scripts/build_ingredient_vocabulary.py
    - `semantic_similarity` / `semantic_relative`：只在填写了描述时才有（见第 4 条）
    - 总分：0.6·match + 0.2·time + 0.2·cuisine。没填描述时不使用编码器：在食材重建评估中，把食材列表当作语义查询会让原菜进前 3 的比例从 0.45 降到 0.10（`evaluation/results/retrieval_metrics.json`）。选了饮食侧重（均衡 / 多蛋白 / 多蔬菜豆类）时，总分 = 0.8·上述分数 + 0.2·focus_fit；focus_fit 按 `backend/app/focus.py` 的词表把食材粗分为蛋白质、蔬菜豆类、主食三组（调料、高汤、酱、面粉不计），只在候选内重排，不做过滤。**权重是研究假设，未经实验验证。**
 4. **描述检索（可选的「想吃什么」文本框，字段 `craving`）**：
-   - 召回分两路，都在同一套 SQL 硬过滤之内：规则分前 600 道 + 全文索引（SQLite FTS5，porter 词干，索引标题、分类和 Food.com 关键词）命中的前 400 道，后者不要求食材命中；确认了菜品类别时不走关键词路线。
+   - 三步，都在同一套 SQL 硬过滤之内：① 按食材规则分取前 1000 道（确认了菜品类别时为标题匹配的菜）；② 只保留标题、分类或 Food.com 标签里出现描述中实词的菜（去掉停用词，词首匹配，如 spicy 匹配 Spicy / Spice）；③ 按下面的综合分排序。剩下不足 3 道就只显示剩下的，0 道时页面提示「没有符合的菜谱」。没填食材时，第 ① 步改用全文索引（SQLite FTS5，porter 词干）按描述关键词召回前 1000 道。
    - 编码器：`sentence-transformers/all-distilroberta-v1`（DistilRoBERTa，768 维）。查询只用描述原文；菜谱文本为「标题 | 分类 | 关键词 | 主要食材」，向量按 recipe_id 缓存（最多 5 万条）。
-   - 余弦相似度在候选内做 min-max 归一化（`semantic_relative`），总分 = 0.35·食材 + 0.15·时间 + 0.10·菜系 + 0.40·语义；原始相似度仍返回在 `semantic_similarity`。每道菜返回 `retrieval_route`（rules / keywords / rules+keywords）。
-   - 编码器不可用时关键词路线照常，由规则排序；描述最长 200 字，只作数据，不发给 LLM。评估见 `scripts/evaluate_craving.py`：8 个菜类 × 5 个种子菜谱，前 3 名属于所描述菜类的比例为——不写描述 0.05、只加关键词路线 0.042、关键词 + 编码器 0.525（`evaluation/results/craving_metrics.json`，2026-11-30）。
+   - 余弦相似度在候选内做 min-max 归一化（`semantic_relative`），总分 = 0.35·食材 + 0.15·时间 + 0.10·菜系 + 0.40·语义；原始相似度仍返回在 `semantic_similarity`。响应里有 `recall`（ingredients / keywords / dish_category）、`keyword_filter`（用于过滤的词）和 `keyword_filtered_out`（被过滤掉的数量）。
+   - 编码器不可用时过滤照常，由规则排序；描述最长 200 字，只作数据，不发给 LLM。评估见 `scripts/evaluate_craving.py`（8 个菜类 × 5 个种子菜谱，2026-11-30）：前 3 名属于所描述菜类的比例——不写描述 0.042、只过滤 0.308、过滤 + 编码器 0.517；40 个查询都有结果，平均 2.95 条；前 3 名平均食材匹配度 0.82 / 0.68 / 0.57（`evaluation/results/craving_metrics.json`）。
 5. **后处理**：同分时缺失食材少的优先；去掉近似重复标题（如 `… II`），返回 `near_duplicates_removed`。
 6. **用时修正**：部分 Food.com 作者只填了准备时间（例如一道要烤 1 小时的砂锅标成 1 分钟）。导入和建索引时（`recipe_index.upsert_many` → `backend/app/recipe_time.py`），从步骤里取写明的最长单段时长（含腌制、冷藏等等待时间；区间取下限；不累加；忽略 every / up to / within 等间隔和上限，以及以天计的保存说明）。它比来源总时长长时就替换，原值保留在 `source_total_minutes`，并加标记 `total_time_from_steps`，前端显示 FROM STEPS。2026-11-28 对现有库运行 `scripts/fix_step_times.py`：47.9 万条中更新 37,712 条。步骤里没写数字时长的错误时间（如只写"烤到熟"）仍无法发现。
 7. **常备调料**：salt、black pepper、water、vegetable oil、olive oil、sugar 不计入覆盖率和缺失，单独列在 `pantry_assumed` 中。
@@ -79,7 +79,7 @@ python scripts/import_foodcom_full.py
 
 **查询流程**：`/api/recommend` 用一条 SQL 在索引上完成硬过滤（时长、类型、数据集、排除项），并算出双向覆盖率、时间、菜系的规则分，只取前 128 条；然后**只读取这 128 条的完整内容**，再做语义重排、计算缺失食材和去重。按 ID 查询菜谱也走索引。没有索引的旧数据库在启动时会自动补建。
 
-**请求参数** `meal_type`：`main`（默认）、`breakfast`、`dessert`、`beverage`、`bread`、`any`。`meal_only=true`（照片识别食材流程）等于只查 main 和 breakfast，并要求至少 2 种食材。确认了菜品类别（链路 2）时，前端会发送 `any`。
+**请求参数** `meal_type`：`main`（默认）、`breakfast`、`dessert`、`beverage`、`bread`、`any`。确认了菜品类别（链路 2）时，前端会发送 `any`。
 
 ## 已知局限
 

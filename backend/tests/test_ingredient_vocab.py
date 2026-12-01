@@ -1,8 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 from app import main
-from app.ai.ingredients import VISION_INGREDIENTS
-from app.ingredient_vocab import canonical_id, entry, pantry_ids, rule_key, suggest
+from app.ingredient_vocab import COMMON_INGREDIENTS, canonical_id, entry, pantry_ids, rule_key, suggest
 
 
 @pytest.mark.parametrize('raw,expected', [
@@ -18,8 +17,8 @@ def test_rules_merge_spellings_but_keep_different_ingredients_apart(raw, expecte
     assert rule_key(raw) == expected
 
 
-def test_vocabulary_covers_fixtures_vision_names_and_pantry():
-    for name in ['egg', 'tomato', 'cooked_rice', 'oil', 'salt', 'scallion', 'soy_sauce', 'tofu', 'garlic', 'noodles', 'olive_oil', *VISION_INGREDIENTS]:
+def test_vocabulary_covers_fixtures_common_ingredients_and_pantry():
+    for name in ['egg', 'tomato', 'cooked_rice', 'oil', 'salt', 'scallion', 'soy_sauce', 'tofu', 'garlic', 'noodles', 'olive_oil', *COMMON_INGREDIENTS]:
         assert entry(canonical_id(name)), name
     assert {'salt', 'pepper', 'water', 'oil', 'olive_oil', 'sugar'} <= pantry_ids()
     assert entry('rice_unspecified')['selectable'] is False

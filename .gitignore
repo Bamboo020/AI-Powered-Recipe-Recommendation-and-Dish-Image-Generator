@@ -14,3 +14,6 @@ generated/
 output/
 training_outputs/
 data/
+
+# Local copy of the image model (2.5 GB): models/diffusion/<name>/, see docs/ai-architecture.md
+models/diffusion/

@@ -13,7 +13,7 @@ def test_hybrid_keeps_hard_filters(monkeypatch):
     with TestClient(main.app) as client:
         plain = client.post('/api/recommend', json={'ingredients':['tomato','egg'], 'max_cooking_time':20}).json()
         assert not seen and plain['ranking_method'] == 'ingredient_rules_v2' and plain['semantic_status'] == 'not_requested'   # no description: rules rank
-        data = client.post('/api/recommend', json={'ingredients':['tomato','egg'], 'excluded_ingredients':['egg'], 'max_cooking_time':20, 'craving':'something fresh'}).json()
+        data = client.post('/api/recommend', json={'ingredients':['tomato','egg'], 'excluded_ingredients':['egg'], 'max_cooking_time':20, 'craving':'braised tofu'}).json()
     assert data['ranking_method'] == 'hybrid_semantic_craving_v1'
     assert seen
     assert all(r['total_minutes'] <= 20 and 'egg' not in [i['name'] for i in r['ingredient_items']] for r in seen)
@@ -198,3 +198,30 @@ def test_cnn_paths_relative_to_repository_root(tmp_path):
     assert (root/'backend'/'app'/'ai'/'services.py').is_file()
     assert services.project_path('models/cnn/best.pt')==root/'models'/'cnn'/'best.pt'
     assert services.project_path(str(tmp_path/'x.pt'))==tmp_path/'x.pt'
+
+
+def test_model_loads_never_overlap_and_happen_once():
+    import threading, time
+    active, calls, peak = [0], [0], [0]
+
+    @services.load_once
+    def build():
+        active[0] += 1; calls[0] += 1; peak[0] = max(peak[0], active[0])
+        time.sleep(.05)
+        active[0] -= 1
+        return object()
+
+    @services.load_once
+    def other():
+        active[0] += 1; peak[0] = max(peak[0], active[0])
+        time.sleep(.05)
+        active[0] -= 1
+        return object()
+
+    got = []
+    threads = [threading.Thread(target=lambda: got.append(build())) for _ in range(4)] + [threading.Thread(target=other)]
+    [t.start() for t in threads]; [t.join() for t in threads]
+    assert calls[0] == 1 and len({id(x) for x in got}) == 1      # one load, everyone gets the same model
+    assert peak[0] == 1                                          # two different models never load at the same time
+    build.cache_clear(); build()
+    assert calls[0] == 2                                         # cache_clear still unloads

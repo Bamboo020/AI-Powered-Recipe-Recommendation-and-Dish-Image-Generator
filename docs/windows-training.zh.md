@@ -95,16 +95,6 @@ $py = 'D:\CondaEnvs\myenv\python.exe'
 
 输出是 `training_outputs\llm-lora\final-adapter`。PEFT adapter 不能自动作为 Ollama 模型使用；必须按所选架构完成合并、量化和兼容格式转换。
 
-### 食材识别 VLM LoRA
-
-训练文件：`data\training\vlm\train.jsonl`，每行需要 `images` 和多模态 `messages`。
-
-```powershell
-& 'D:\CondaEnvs\myenv\python.exe' .\scripts\train_vlm_lora.py --model '<兼容Transformers的VLM模型ID或本地目录>'
-```
-
-输出到 `training_outputs\vlm-lora\final-adapter`。运行时目前通过 Ollama 调用视觉模型，因此训练后仍需验证转换和导入兼容性。
-
 ### Diffusion LoRA
 
 图像目录必须使用 ImageFolder 形式，并带有 `metadata.jsonl`：
@@ -125,7 +115,7 @@ $py = 'D:\CondaEnvs\myenv\python.exe'
 2. 保存数据来源、许可证、哈希、处理脚本版本、随机种子和训练参数。
 3. 用少量样本先完成过拟合/冒烟测试。
 4. 仅根据验证集选择配置，测试集只用于最终评估。
-5. 为检索、LLM、VLM 和生成图片增加独立人工评估。
+5. 为检索、LLM 和生成图片增加独立人工评估。
 6. 不把“脚本能启动”描述为“模型已经训练或质量已经验证”。
 
 当前状态是：环境和入口已准备，数据集与基础模型尚未下载，Windows 正式训练尚未开始。

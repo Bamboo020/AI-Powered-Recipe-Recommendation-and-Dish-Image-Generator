@@ -3,12 +3,14 @@
 For 8 Food.com source categories, each described by a plain phrase ("a hearty stew"), 5 seeded recipes of
 that category give the query ingredients (two of their vocabulary ingredients). Three variants answer
 the same query:
-  no_description     ingredients only (the product before the description box)
-  keywords_only      + description, keyword recall route, no encoder (rules rank everything)
-  keywords_semantic  + description, keyword route + DistilRoBERTa similarity (the shipped ranking)
-Metric: category precision@3 = share of the top 3 whose source category is the described one;
-plus seed hit@10 (the seed recipe itself in the top 10). Categories and keywords are part of the text
-that both the keyword index and the encoder read, so this measures steering, not human-judged relevance.
+  no_description   ingredients only (the product before the description box)
+  filter_only      + description: top 1000 by ingredient rules, keep those whose title/category/tags name
+                   a description word, rank by rules (no encoder)
+  filter_semantic  the same filter, ranked with DistilRoBERTa similarity (the shipped ranking)
+Metrics: category precision@3 = share of the returned top 3 whose source category is the described one
+(an empty answer counts 0); answered = share of queries with at least one result; results per query (max 3);
+mean ingredient match of the returned top 3; seed hit@10. Categories and tags are part of the text that the
+filter and the encoder read, so this measures steering, not human-judged relevance.
 
     python scripts/evaluate_craving.py      # needs EMBEDDING_MODEL in .env and the imported database
 """
@@ -31,7 +33,8 @@ PHRASES = {'Breakfast': 'something for breakfast', 'Stew': 'a hearty stew', 'Cur
 PER_CATEGORY = 5
 
 
-def evaluate():
+def build_queries():
+    """The seeded benchmark queries: category, phrase, seed recipe id, two of its vocabulary ingredients."""
     rng = random.Random(2026)
     pickable = {e['id'] for e in main.vocab.public_catalog()['ingredients'] if e['selectable'] and not e['pantry']}
     canon = lambda r: {main.vocab.canonical_id(i['name']) for i in r['ingredient_items']} & pickable
@@ -45,8 +48,13 @@ def evaluate():
             for seed in seeds:
                 queries.append({'category': category, 'phrase': phrase, 'seed': seed['recipe_id'],
                                 'ingredients': rng.sample(sorted(canon(seed)), 2)})
+    return queries
+
+
+def evaluate():
+    queries = build_queries()
     categories = {}
-    variants = {'no_description': (False, True), 'keywords_only': (True, False), 'keywords_semantic': (True, True)}
+    variants = {'no_description': (False, True), 'filter_only': (True, False), 'filter_semantic': (True, True)}
     results = {name: [] for name in variants}
     real_encoder = main.semantic_scores
     with TestClient(main.app) as client, sqlite3.connect(main.DB_PATH) as connection:
@@ -64,12 +72,16 @@ def evaluate():
                     categories[r['recipe_id']] = r.get('source_category')
                 top3 = ids[:3]
                 results[name].append({'precision_at_3': sum(categories[i] == query['category'] for i in top3) / max(1, len(top3)),
+                                      'results': len(top3), 'ingredient_match': [r['match_factors']['ingredient_match'] for r in data['recommendations'][:3]],
                                       'seed_hit_at_10': query['seed'] in ids, 'seconds': time.monotonic() - started,
                                       'method': data['ranking_method'], 'top3_titles': [r['title'] for r in data['recommendations'][:3]]})
             print(f"{n + 1}/{len(queries)} {query['phrase']:24s} " + "  ".join(f"{k}={results[k][-1]['precision_at_3']:.2f}" for k in variants), flush=True)
     main.semantic_scores = real_encoder
     summary = {name: {'queries': len(rows),
                       'category_precision_at_3': round(sum(r['precision_at_3'] for r in rows) / len(rows), 3),
+                      'answered': round(sum(r['results'] > 0 for r in rows) / len(rows), 3),
+                      'results_per_query': round(sum(r['results'] for r in rows) / len(rows), 2),
+                      'mean_ingredient_match_top3': round(sum(sum(r['ingredient_match']) for r in rows) / max(1, sum(len(r['ingredient_match']) for r in rows)), 3),
                       'seed_hit_at_10': round(sum(r['seed_hit_at_10'] for r in rows) / len(rows), 3),
                       'mean_seconds': round(sum(r['seconds'] for r in rows) / len(rows), 3)} for name, rows in results.items()}
     by_category = {c: {name: round(sum(r['precision_at_3'] for q, r in zip(queries, rows) if q['category'] == c) /

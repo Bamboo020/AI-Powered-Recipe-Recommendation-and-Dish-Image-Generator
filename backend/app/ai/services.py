@@ -1,7 +1,7 @@
 """Optional AI adapters. No model download occurs unless explicitly configured."""
 from collections import OrderedDict
 from contextlib import closing
-from functools import lru_cache
+from functools import lru_cache, wraps
 from io import BytesIO
 import json
 import logging
@@ -11,7 +11,7 @@ import sqlite3
 import sys
 from unicodedata import name as unicode_name
 from pathlib import Path
-from threading import Lock
+from threading import Lock, RLock
 from uuid import uuid4
 import httpx
 from . import image_prompts
@@ -22,13 +22,32 @@ class AIUnavailable(RuntimeError):
     pass
 
 
+# Model loading is not thread-safe: transformers / diffusers swap in process-wide "empty weights" patches
+# while a model loads, and two loads overlapping on server threads (e.g. the encoder warm-up and a first
+# search) can leave that patch on, after which every later load gets meta tensors ("Cannot copy out of
+# meta tensor"). So every model is built under one lock, once.
+_MODEL_LOAD_LOCK = RLock()
+
+
+def load_once(build):
+    """Like lru_cache(maxsize=1) for a no-argument model loader, but loads never overlap across threads."""
+    cached = lru_cache(maxsize=1)(build)
+
+    @wraps(build)
+    def get():
+        with _MODEL_LOAD_LOCK:
+            return cached()
+    get.cache_clear = cached.cache_clear
+    return get
+
+
 def configured_services():
     llm_key = "OPENAI_API_KEY" if os.getenv("OPENAI_API_KEY") else "OLLAMA_MODEL"
     return {name: "configured_unverified" if (os.getenv(key) or (name == "semantic_encoder" and os.getenv("OLLAMA_EMBED_MODEL"))) else "not_configured"
-            for name, key in {"semantic_encoder": "EMBEDDING_MODEL", "llm": llm_key, "diffusion": "DIFFUSION_MODEL", "cnn": "CNN_CHECKPOINT", "ingredient_vision": "OLLAMA_VISION_MODEL"}.items()}
+            for name, key in {"semantic_encoder": "EMBEDDING_MODEL", "llm": llm_key, "diffusion": "DIFFUSION_MODEL", "cnn": "CNN_CHECKPOINT"}.items()}
 
 
-@lru_cache(maxsize=1)
+@load_once
 def encoder():
     from sentence_transformers import SentenceTransformer
     return SentenceTransformer(os.environ["EMBEDDING_MODEL"], device=os.getenv("AI_DEVICE", "cpu"), trust_remote_code=False)
@@ -128,8 +147,12 @@ def label_embeddings(labels):
     return encoder().encode(list(labels), normalize_embeddings=True)
 
 
-def ingredient_semantic_matches(query, labels, limit=5, threshold=.55):
+def ingredient_semantic_matches(query, labels, limit=5, threshold=.63):
     """Encoder fallback for the ingredient picker: [(label index, similarity)] above threshold.
+
+    0.63 with all-distilroberta-v1: prawns -> shrimp (0.70), spring onion -> green onion (0.65) and
+    minced pork -> ground pork (0.65) pass; courgette -> baguette (0.61) and aubergine -> ginger ale
+    (0.53) do not, so a rare word gets no suggestion rather than a wrong one.
 
     Returns None when no encoder is configured or it fails. Results are only suggestions;
     the user still picks one, and exclusions never rely on this similarity.
@@ -263,12 +286,39 @@ def _grounded_explanation(content, recipe):
     return text
 
 
-@lru_cache(maxsize=1)
+def diffusion_model_path():
+    """DIFFUSION_MODEL may be a Hugging Face ID or a folder; a relative folder means the repository root."""
+    value = os.environ["DIFFUSION_MODEL"]
+    local = project_path(value)
+    return str(local) if local.is_dir() else value
+
+
+def diffusion_model_info():
+    """Display name of the image model and, for a local copy with SOURCE.json, the model it was copied from."""
+    value = os.environ.get("DIFFUSION_MODEL", "")
+    local = project_path(value) if value else None
+    if local is not None and local.is_dir():
+        source = local / "SOURCE.json"
+        base = json.loads(source.read_text(encoding="utf-8")).get("base_model") if source.is_file() else None
+        return {"model": local.name, "base_model": base}
+    return {"model": value, "base_model": None}
+
+
+def diffusion_settings():
+    """Sampling settings from .env. sd-turbo is distilled for 1-4 steps without classifier-free guidance (0); 2 steps
+    gave the most natural food at the same seed (evaluation/diffusion_settings/grid.png): 3-4 overdraw texture."""
+    seed = os.getenv("DIFFUSION_SEED", "").strip()
+    return {"num_inference_steps": int(os.getenv("DIFFUSION_STEPS", "2")), "guidance_scale": float(os.getenv("DIFFUSION_GUIDANCE", "0")),
+            "height": int(os.getenv("DIFFUSION_SIZE", "512")), "width": int(os.getenv("DIFFUSION_SIZE", "512")),
+            "seed": int(seed) if seed else None}
+
+
+@load_once
 def diffusion():
     import torch
     from diffusers import AutoPipelineForText2Image
     device = os.getenv("AI_DEVICE", "cpu")
-    model = os.environ["DIFFUSION_MODEL"]
+    model = diffusion_model_path()
     if device == "cuda":
         # Half-precision weights halve download size and VRAM (sd-turbo needs about 3 GB on a 6 GB laptop GPU).
         try:
@@ -321,10 +371,13 @@ def describe_dish_for_image(recipe):
     return image_prompts.rule_description(recipe), "rules"
 
 
+DEFAULT_IMAGE_STYLE = "Natural lighting, close-up, appetizing."
+
+
 def image_prompt(recipe, description=None):
-    """The subject comes first: CLIP reads only ~77 tokens, so style words go last."""
+    """The subject comes first: CLIP reads only ~77 tokens, so style words (DIFFUSION_STYLE) go last."""
     subject = description or recipe.get("image_description_en") or image_prompts.rule_description(recipe)
-    return "Realistic food photography of " + subject + ". Natural lighting, close-up, appetizing."
+    return "Realistic food photography of " + subject + ". " + (os.getenv("DIFFUSION_STYLE") or DEFAULT_IMAGE_STYLE)
 
 
 _image_lock = Lock()
@@ -337,13 +390,18 @@ def generate_recipe_image(recipe, output_dir):
     try:
         description, prompt_source = describe_dish_for_image(recipe)
         prompt = image_prompt(recipe, description)
-        result = diffusion()(prompt=prompt, num_inference_steps=int(os.getenv("DIFFUSION_STEPS", "4")), guidance_scale=float(os.getenv("DIFFUSION_GUIDANCE", "0")), height=512, width=512)
+        settings = diffusion_settings()
+        seed = settings.pop("seed")
+        if seed is not None:
+            import torch                                   # a fixed seed: the same recipe gives the same picture
+            settings["generator"] = torch.Generator(device=os.getenv("AI_DEVICE", "cpu")).manual_seed(seed)
+        result = diffusion()(prompt=prompt, **settings)
         if getattr(result, "nsfw_content_detected", None) and any(result.nsfw_content_detected):
             raise ValueError("Image was blocked by provider")
         filename = str(uuid4()) + ".png"
         output_dir.mkdir(parents=True, exist_ok=True)
         result.images[0].save(output_dir / filename)
-        return {"status": "completed", "url": "/generated/" + filename, "is_ai_generated": True, "model": os.environ["DIFFUSION_MODEL"], "prompt": prompt, "prompt_source": prompt_source}
+        return {"status": "completed", "url": "/generated/" + filename, "is_ai_generated": True, **diffusion_model_info(), "prompt": prompt, "prompt_source": prompt_source}
     except Exception as exc:
         log.exception("Diffusion failed")
         raise AIUnavailable("Image generation failed; original recipe remains available") from exc
@@ -368,7 +426,7 @@ def project_path(value):
     return path if path.is_absolute() else PROJECT_ROOT / path
 
 
-@lru_cache(maxsize=1)
+@load_once
 def classifier():
     import torch
     from torchvision.models import resnet18, ResNet18_Weights

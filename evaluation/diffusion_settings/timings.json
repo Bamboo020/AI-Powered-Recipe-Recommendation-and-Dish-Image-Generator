@@ -1,0 +1,17 @@
+{
+  "seed": 7,
+  "styles": {
+    "current": "Natural lighting, close-up, appetizing.",
+    "studio": "Professional food photography, soft window light, shallow depth of field, high detail, clean table."
+  },
+  "mean_seconds_per_image": {
+    "1 steps": 0.272,
+    "2 steps": 0.353,
+    "3 steps": 0.431,
+    "4 steps": 0.51
+  },
+  "model": {
+    "model": "pantry-studio-diffusion",
+    "base_model": "stabilityai/sd-turbo"
+  }
+}

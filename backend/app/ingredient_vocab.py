@@ -16,6 +16,9 @@ import re
 
 ROOT = Path(__file__).resolve().parents[2]
 VOCABULARY_PATH = ROOT / "data_metadata/ingredient_vocabulary.json"
+# Everyday ingredients the vocabulary always keeps, however rare in Food.com (used by
+# scripts/build_ingredient_vocabulary.py; formerly the ingredient-photo vision word list).
+COMMON_INGREDIENTS = ['egg','tomato','potato','onion','garlic','carrot','broccoli','cabbage','spinach','lettuce','cucumber','bell pepper','chili pepper','mushroom','zucchini','eggplant','corn','peas','green beans','scallion','ginger','chicken','beef','pork','fish','shrimp','tofu','cheese','milk','yogurt','butter','bread','noodles','pasta','raw rice','cooked rice','rice (state unknown)','oats','lentils','beans','apple','banana','lemon','orange','avocado']
 
 # Hyphenate multi-word modifiers first so they are stripped as single tokens.
 _JOINED = [

@@ -188,10 +188,25 @@ STOP_WORDS = {"a", "an", "the", "and", "or", "with", "without", "some", "somethi
               "this", "please", "food", "dish", "dishes", "recipe", "recipes", "meal", "make", "cook", "eat", "today", "tonight", "really", "very"}
 
 
+def content_words(text):
+    """Lower-case content words of a description, stop words removed, at most 12."""
+    return [w for w in dict.fromkeys(re.findall(r"[a-z]+", str(text).lower())) if len(w) > 1 and w not in STOP_WORDS][:12]
+
+
 def fts_query(text):
     """Free text -> an FTS5 OR query of its content words, each quoted (no FTS syntax from the user); None if none."""
-    words = [w for w in dict.fromkeys(re.findall(r"[a-z]+", str(text).lower())) if len(w) > 1 and w not in STOP_WORDS]
-    return " OR ".join(f'"{w}"' for w in words[:12]) or None
+    return " OR ".join(f'"{w}"' for w in content_words(text)) or None
+
+
+def keyword_hit(recipe, words):
+    """1.0 when a description word starts a word of the title, category or tags ("spicy" -> "Spicy", "spice"), else 0.0.
+    Crude stem: words over 4 letters lose up to two trailing letters, never below 4."""
+    text = fts_text(recipe).lower()
+    for word in words:
+        stem = word if len(word) <= 4 else word[:max(4, len(word) - 2)]
+        if re.search(r"\b" + re.escape(stem), text):
+            return 1.0
+    return 0.0
 
 
 # --- reads ---------------------------------------------------------------------------------------

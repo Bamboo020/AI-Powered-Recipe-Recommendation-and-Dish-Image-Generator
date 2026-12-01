@@ -1,0 +1,19 @@
+.env
+.venv/
+.uv-cache/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+*.sqlite3
+.DS_Store
+generated/
+*.pt
+*.pth
+*.safetensors
+output/
+training_outputs/
+data/
+
+# Local copy of the image model (2.5 GB): models/diffusion/<name>/, see docs/ai-architecture.md
+models/diffusion/

@@ -1,0 +1,2756 @@
+{
+  "health": {
+    "status": "ok",
+    "recipe_count": 479171,
+    "real_recipe_count": 479165,
+    "demo_recipe_count": 6,
+    "recipes_by_meal_type": {
+      "beverage": 23836,
+      "bread": 27819,
+      "breakfast": 19436,
+      "dessert": 100548,
+      "main": 307532
+    },
+    "dataset": "foodcom_and_labeled_fixtures",
+    "services": {
+      "semantic_encoder": "not_configured",
+      "llm": "configured_unverified",
+      "diffusion": "configured_unverified",
+      "cnn": "configured_unverified",
+      "ingredient_vision": "not_configured"
+    },
+    "supported_dish_categories": 101,
+    "ingredient_vocabulary": {
+      "version": "2026-11-26",
+      "size": 603
+    }
+  },
+  "test_policy": "Exercise real HTTP upload -> predictions -> explicit category confirmation -> recipes, for all 101 classes.\n\nNeeds the backend running on 127.0.0.1:8000 with CNN_CHECKPOINT / CNN_LABELS_PATH configured.\nOne official test image per class (first by sorted ID); the known class plays the user confirming or\ncorrecting the prediction. This is an integration check, not the accuracy benchmark (see CNN/evaluate.py).",
+  "completed": 101,
+  "top1_correct": 81,
+  "top3_correct": 96,
+  "classes_without_recipes": [],
+  "cases": [
+    {
+      "image_id": "apple_pie/1011328",
+      "known_class": "apple_pie",
+      "predictions": [
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.2688556909561157
+        },
+        {
+          "label": "apple_pie",
+          "confidence": 0.12846975028514862
+        },
+        {
+          "label": "garlic_bread",
+          "confidence": 0.09200462698936462
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 886,
+      "returned_titles": [
+        "Apple Pie in a Pita",
+        "Apple Pie in a Bowl",
+        "Kids Twist on Apple Sauce and Apple Pie"
+      ],
+      "seconds": 5.06
+    },
+    {
+      "image_id": "baby_back_ribs/1005066",
+      "known_class": "baby_back_ribs",
+      "predictions": [
+        {
+          "label": "baby_back_ribs",
+          "confidence": 0.1072138175368309
+        },
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.0664159506559372
+        },
+        {
+          "label": "lasagna",
+          "confidence": 0.06143994629383087
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 48,
+      "returned_titles": [
+        "Hawaiian Baby Back Ribs",
+        "Smoked Southern Baby Back Ribs",
+        "Grilled Pork Baby Back Ribs"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "baklava/1028777",
+      "known_class": "baklava",
+      "predictions": [
+        {
+          "label": "carrot_cake",
+          "confidence": 0.11088747531175613
+        },
+        {
+          "label": "cup_cakes",
+          "confidence": 0.06096548214554787
+        },
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.056699108332395554
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": false,
+      "eligible_recipes": 126,
+      "returned_titles": [
+        "Baklava Bites",
+        "Fruit 'n'  Nut Baklava",
+        "Yaya's Twinkie Baklava"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "beef_carpaccio/100853",
+      "known_class": "beef_carpaccio",
+      "predictions": [
+        {
+          "label": "beef_carpaccio",
+          "confidence": 0.6392269730567932
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.06924431025981903
+        },
+        {
+          "label": "tuna_tartare",
+          "confidence": 0.041071053594350815
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 3,
+      "returned_titles": [
+        "Beef Carpaccio With Garlic Aioli And Watercress",
+        "Beef Carpaccio With Potato Chips, Fried Capers and Lemon Aioli",
+        "Beef Carpaccio Dijonnaise --- Kansas City Junior League"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "beef_tartare/101073",
+      "known_class": "beef_tartare",
+      "predictions": [
+        {
+          "label": "chicken_quesadilla",
+          "confidence": 0.12248095870018005
+        },
+        {
+          "label": "red_velvet_cake",
+          "confidence": 0.08369417488574982
+        },
+        {
+          "label": "pizza",
+          "confidence": 0.0795774981379509
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": false,
+      "eligible_recipes": 2,
+      "returned_titles": [
+        "Beef Tartare",
+        "Waygu Beef Tartare"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "beet_salad/1014948",
+      "known_class": "beet_salad",
+      "predictions": [
+        {
+          "label": "beet_salad",
+          "confidence": 0.15678192675113678
+        },
+        {
+          "label": "caesar_salad",
+          "confidence": 0.12263589352369308
+        },
+        {
+          "label": "seaweed_salad",
+          "confidence": 0.05824364721775055
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 142,
+      "returned_titles": [
+        "Red Lettuce and Roasted Beet Salad With Walnuts and Blue Cheese",
+        "Green Apple and Beet Salad",
+        "Beet Salad With Goat Cheese"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "beignets/1002850",
+      "known_class": "beignets",
+      "predictions": [
+        {
+          "label": "beignets",
+          "confidence": 0.6663825511932373
+        },
+        {
+          "label": "garlic_bread",
+          "confidence": 0.1479020118713379
+        },
+        {
+          "label": "guacamole",
+          "confidence": 0.017282916232943535
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 56,
+      "returned_titles": [
+        "Beignets With Chocolate Ganache",
+        "Biscuit Beignets With Praline Sauce - Kevinandamanda.com",
+        "Emeril Lagasse's Banana Pecan Beignets"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "bibimbap/1001113",
+      "known_class": "bibimbap",
+      "predictions": [
+        {
+          "label": "bibimbap",
+          "confidence": 0.97881019115448
+        },
+        {
+          "label": "croque_madame",
+          "confidence": 0.0023435524199157953
+        },
+        {
+          "label": "fried_rice",
+          "confidence": 0.002052018418908119
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 11,
+      "returned_titles": [
+        "Vegetarian Bibimbap",
+        "Bibimbap With Kimchi Bowl",
+        "Instant Pot Bibimbap"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "bread_pudding/1005036",
+      "known_class": "bread_pudding",
+      "predictions": [
+        {
+          "label": "bread_pudding",
+          "confidence": 0.6125285625457764
+        },
+        {
+          "label": "foie_gras",
+          "confidence": 0.31076356768608093
+        },
+        {
+          "label": "pork_chop",
+          "confidence": 0.008164391852915287
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1047,
+      "returned_titles": [
+        "Cranberry Bread Pudding",
+        "3 Minute Bread Pudding in a Mug",
+        "Five-Minute Bread Pudding"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "breakfast_burrito/1000920",
+      "known_class": "breakfast_burrito",
+      "predictions": [
+        {
+          "label": "breakfast_burrito",
+          "confidence": 0.582385241985321
+        },
+        {
+          "label": "omelette",
+          "confidence": 0.13979052007198334
+        },
+        {
+          "label": "chicken_quesadilla",
+          "confidence": 0.029798321425914764
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 177,
+      "returned_titles": [
+        "Breakfast Burrito (Like Mc Donald's!)",
+        "Breakfast Burritos",
+        "Easy Breakfast Burritos"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "bruschetta/1013211",
+      "known_class": "bruschetta",
+      "predictions": [
+        {
+          "label": "bruschetta",
+          "confidence": 0.32910946011543274
+        },
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.1625363528728485
+        },
+        {
+          "label": "pork_chop",
+          "confidence": 0.09398709237575531
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 600,
+      "returned_titles": [
+        "Bagel Bruschetta With Rosemary",
+        "Italian Bruschetta With Bread from France",
+        "Greek Bruschetta"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "caesar_salad/1033867",
+      "known_class": "caesar_salad",
+      "predictions": [
+        {
+          "label": "caesar_salad",
+          "confidence": 0.9476422667503357
+        },
+        {
+          "label": "ravioli",
+          "confidence": 0.016396773979067802
+        },
+        {
+          "label": "lasagna",
+          "confidence": 0.0075538610108196735
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 283,
+      "returned_titles": [
+        "Mika's Super Fast  Caesar Salad",
+        "My Chicken Caesar Salad",
+        "Quick Caesar Salad"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "cannoli/1087676",
+      "known_class": "cannoli",
+      "predictions": [
+        {
+          "label": "cannoli",
+          "confidence": 0.9688016176223755
+        },
+        {
+          "label": "cheesecake",
+          "confidence": 0.008056812919676304
+        },
+        {
+          "label": "gyoza",
+          "confidence": 0.001993688754737377
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 88,
+      "returned_titles": [
+        "Kid Cannoli",
+        "The Easiest Cannoli",
+        "Hg's Cannoli Stuffed French Toast Nuggets"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "caprese_salad/1012384",
+      "known_class": "caprese_salad",
+      "predictions": [
+        {
+          "label": "caprese_salad",
+          "confidence": 0.964634120464325
+        },
+        {
+          "label": "scallops",
+          "confidence": 0.009641475044190884
+        },
+        {
+          "label": "gnocchi",
+          "confidence": 0.0022543170489370823
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 34,
+      "returned_titles": [
+        "Traditional Caprese Salad",
+        "Sam's Caprese Salad",
+        "A Really Simple Caprese Salad."
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "carrot_cake/1006961",
+      "known_class": "carrot_cake",
+      "predictions": [
+        {
+          "label": "carrot_cake",
+          "confidence": 0.8235089182853699
+        },
+        {
+          "label": "red_velvet_cake",
+          "confidence": 0.05333692952990532
+        },
+        {
+          "label": "fried_rice",
+          "confidence": 0.015294229611754417
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 770,
+      "returned_titles": [
+        "Carrot Cake in a Ball (Raw, Vegan, Gluten-Free)",
+        "Shelly's 5 Minute Sugar Free Carrot Cake With Frosting",
+        "Raw Food - Carrot Cake"
+      ],
+      "seconds": 0.23
+    },
+    {
+      "image_id": "ceviche/102574",
+      "known_class": "ceviche",
+      "predictions": [
+        {
+          "label": "ceviche",
+          "confidence": 0.7387763857841492
+        },
+        {
+          "label": "shrimp_and_grits",
+          "confidence": 0.052544474601745605
+        },
+        {
+          "label": "ramen",
+          "confidence": 0.022697068750858307
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 113,
+      "returned_titles": [
+        "Whole Foods' Tropical Scallop and Mango Ceviche",
+        "Carmie's Ceviche",
+        "Krab Ceviche"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "cheesecake/1023543",
+      "known_class": "cheesecake",
+      "predictions": [
+        {
+          "label": "cheesecake",
+          "confidence": 0.9601817727088928
+        },
+        {
+          "label": "strawberry_shortcake",
+          "confidence": 0.005236802622675896
+        },
+        {
+          "label": "cheese_plate",
+          "confidence": 0.0051736971363425255
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 3663,
+      "returned_titles": [
+        "Cheesecake Bites",
+        "Woolworth Ice Box Cheesecake",
+        "Healthy Instant Ersatz-Cheesecake"
+      ],
+      "seconds": 0.25
+    },
+    {
+      "image_id": "cheese_plate/1011471",
+      "known_class": "cheese_plate",
+      "predictions": [
+        {
+          "label": "cheese_plate",
+          "confidence": 0.509489119052887
+        },
+        {
+          "label": "hummus",
+          "confidence": 0.46428182721138
+        },
+        {
+          "label": "beef_tartare",
+          "confidence": 0.0017746600788086653
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 3,
+      "returned_titles": [
+        "Sugar Roasted Peaches and Burrata Cheese Plate",
+        "Easy Cheese Plate  Appetizer",
+        "Cheese Plate Kebabs"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "chicken_curry/101833",
+      "known_class": "chicken_curry",
+      "predictions": [
+        {
+          "label": "shrimp_and_grits",
+          "confidence": 0.3424747884273529
+        },
+        {
+          "label": "chicken_curry",
+          "confidence": 0.23441219329833984
+        },
+        {
+          "label": "gnocchi",
+          "confidence": 0.18913686275482178
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 445,
+      "returned_titles": [
+        "Chicken Curry",
+        "No Worry Chicken Curry in a Hurry Salad",
+        "X-Traordinarily Easy Chicken Curry"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "chicken_quesadilla/10257",
+      "known_class": "chicken_quesadilla",
+      "predictions": [
+        {
+          "label": "chicken_quesadilla",
+          "confidence": 0.764385998249054
+        },
+        {
+          "label": "pulled_pork_sandwich",
+          "confidence": 0.03499273583292961
+        },
+        {
+          "label": "tacos",
+          "confidence": 0.02847772091627121
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 142,
+      "returned_titles": [
+        "Black Bean and Chicken Quesadillas",
+        "Blender Chicken Quesadillas",
+        "Hawaiian BBQ Chicken Quesadillas"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "chicken_wings/1010547",
+      "known_class": "chicken_wings",
+      "predictions": [
+        {
+          "label": "chicken_wings",
+          "confidence": 0.7778811454772949
+        },
+        {
+          "label": "peking_duck",
+          "confidence": 0.05497165024280548
+        },
+        {
+          "label": "chicken_curry",
+          "confidence": 0.013204406946897507
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 610,
+      "returned_titles": [
+        "Garlic-Parmesan Chicken Wings",
+        "Asian Chicken Wings",
+        "Easy Lemon Pepper Chicken Wings"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "chocolate_cake/1033790",
+      "known_class": "chocolate_cake",
+      "predictions": [
+        {
+          "label": "chocolate_cake",
+          "confidence": 0.9192400574684143
+        },
+        {
+          "label": "red_velvet_cake",
+          "confidence": 0.026460368186235428
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.004581620451062918
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1223,
+      "returned_titles": [
+        "Emergency Chocolate Cake",
+        "Low Carb 3 Minute Chocolate Cake",
+        "Flourless Chocolate Cake in a Cup"
+      ],
+      "seconds": 0.23
+    },
+    {
+      "image_id": "chocolate_mousse/1002682",
+      "known_class": "chocolate_mousse",
+      "predictions": [
+        {
+          "label": "panna_cotta",
+          "confidence": 0.4191376268863678
+        },
+        {
+          "label": "poutine",
+          "confidence": 0.09181680530309677
+        },
+        {
+          "label": "chocolate_mousse",
+          "confidence": 0.08029619604349136
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 374,
+      "returned_titles": [
+        "Ricotta Protein Chocolate Mousse",
+        "Magic Bullet Chocolate Mousse",
+        "Chocolate Mousse II"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "churros/1061830",
+      "known_class": "churros",
+      "predictions": [
+        {
+          "label": "churros",
+          "confidence": 0.5134695172309875
+        },
+        {
+          "label": "club_sandwich",
+          "confidence": 0.146246999502182
+        },
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.036961253732442856
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 36,
+      "returned_titles": [
+        "Churros",
+        "State Fair Churros",
+        "Churros de Pescado (Fried Fish Fingers)"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "clam_chowder/1000873",
+      "known_class": "clam_chowder",
+      "predictions": [
+        {
+          "label": "clam_chowder",
+          "confidence": 0.2873060703277588
+        },
+        {
+          "label": "carrot_cake",
+          "confidence": 0.08878650516271591
+        },
+        {
+          "label": "croque_madame",
+          "confidence": 0.07064570486545563
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 310,
+      "returned_titles": [
+        "East Hampton Clam Chowder",
+        "Thick 'n' Quick Clam Chowder",
+        "Pearson Clam Chowder"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "club_sandwich/1018254",
+      "known_class": "club_sandwich",
+      "predictions": [
+        {
+          "label": "club_sandwich",
+          "confidence": 0.975350022315979
+        },
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.005571747664362192
+        },
+        {
+          "label": "croque_madame",
+          "confidence": 0.004615785088390112
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 77,
+      "returned_titles": [
+        "River Market Club Sandwich",
+        "Light Toasty Turkey Club Sandwich",
+        "Turkey Club Sandwich"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "crab_cakes/1003337",
+      "known_class": "crab_cakes",
+      "predictions": [
+        {
+          "label": "pork_chop",
+          "confidence": 0.6274430155754089
+        },
+        {
+          "label": "crab_cakes",
+          "confidence": 0.18368899822235107
+        },
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.04856927692890167
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 418,
+      "returned_titles": [
+        "Faidley's World Famous Crab Cakes",
+        "Golden Crab Cakes II",
+        "Miss Shirley's Eastern Shore Crab Cakes"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "creme_brulee/1007951",
+      "known_class": "creme_brulee",
+      "predictions": [
+        {
+          "label": "creme_brulee",
+          "confidence": 0.9921368360519409
+        },
+        {
+          "label": "tuna_tartare",
+          "confidence": 0.0010082388762384653
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.0003980790206696838
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 200,
+      "returned_titles": [
+        "Almond Creme Brulee",
+        "Coconut Creme Brulee",
+        "Faker Baby's Creme Brulee"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "croque_madame/100467",
+      "known_class": "croque_madame",
+      "predictions": [
+        {
+          "label": "croque_madame",
+          "confidence": 0.41501304507255554
+        },
+        {
+          "label": "french_toast",
+          "confidence": 0.25815996527671814
+        },
+        {
+          "label": "eggs_benedict",
+          "confidence": 0.13220790028572083
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 9,
+      "returned_titles": [
+        "Croque Madame",
+        "Rachael Ray's Deviled Ham Croque Madame",
+        "Southern Belle Croque Madame"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "cup_cakes/1003128",
+      "known_class": "cup_cakes",
+      "predictions": [
+        {
+          "label": "cup_cakes",
+          "confidence": 0.4435843527317047
+        },
+        {
+          "label": "donuts",
+          "confidence": 0.17401529848575592
+        },
+        {
+          "label": "takoyaki",
+          "confidence": 0.07191744446754456
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1789,
+      "returned_titles": [
+        "Instant Cupcake",
+        "Fruit Cup Cake",
+        "Cup Cake"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "deviled_eggs/1005668",
+      "known_class": "deviled_eggs",
+      "predictions": [
+        {
+          "label": "deviled_eggs",
+          "confidence": 0.9541690945625305
+        },
+        {
+          "label": "caprese_salad",
+          "confidence": 0.02256479300558567
+        },
+        {
+          "label": "cup_cakes",
+          "confidence": 0.007296552881598473
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 512,
+      "returned_titles": [
+        "Bev's Deviled Eggs",
+        "Something Akin to Deviled Eggs",
+        "Diet Deviled Eggs"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "donuts/1006079",
+      "known_class": "donuts",
+      "predictions": [
+        {
+          "label": "donuts",
+          "confidence": 0.9843979477882385
+        },
+        {
+          "label": "apple_pie",
+          "confidence": 0.003929419443011284
+        },
+        {
+          "label": "beignets",
+          "confidence": 0.0016661264235153794
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 170,
+      "returned_titles": [
+        "Cinnamon Sugar Donut Bites",
+        "Grow Your Own Magic Doughnuts - Donuts",
+        "Chinese Buffet Style Donuts"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "dumplings/1016850",
+      "known_class": "dumplings",
+      "predictions": [
+        {
+          "label": "dumplings",
+          "confidence": 0.9706699252128601
+        },
+        {
+          "label": "frozen_yogurt",
+          "confidence": 0.0014570520725101233
+        },
+        {
+          "label": "waffles",
+          "confidence": 0.001051289844326675
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1213,
+      "returned_titles": [
+        "Grandma Rosie's Drop Dumplings",
+        "Pork and Chive Dumplings",
+        "German Dumplings"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "edamame/1020848",
+      "known_class": "edamame",
+      "predictions": [
+        {
+          "label": "edamame",
+          "confidence": 0.8814866542816162
+        },
+        {
+          "label": "chicken_curry",
+          "confidence": 0.00851009227335453
+        },
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.008318730629980564
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 226,
+      "returned_titles": [
+        "Ww 1 Point - Mexican-Flavored Edamame",
+        "Edamame and Corn Salad",
+        "Chili Garlic Edamame"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "eggs_benedict/1013425",
+      "known_class": "eggs_benedict",
+      "predictions": [
+        {
+          "label": "eggs_benedict",
+          "confidence": 0.9944215416908264
+        },
+        {
+          "label": "hamburger",
+          "confidence": 0.001080040354281664
+        },
+        {
+          "label": "croque_madame",
+          "confidence": 0.00029663174063898623
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 96,
+      "returned_titles": [
+        "Kiwi Style Eggs Benedict",
+        "Wannabe Eggs Benedict",
+        "Portabella and Spinach Eggs Benedict"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "escargots/1007283",
+      "known_class": "escargots",
+      "predictions": [
+        {
+          "label": "escargots",
+          "confidence": 0.6997249126434326
+        },
+        {
+          "label": "dumplings",
+          "confidence": 0.03475279361009598
+        },
+        {
+          "label": "baklava",
+          "confidence": 0.022173183038830757
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 46,
+      "returned_titles": [
+        "Escargots Aux Champignons",
+        "Escargot and Angel Hair",
+        "Gratin D' Escargots"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "falafel/102356",
+      "known_class": "falafel",
+      "predictions": [
+        {
+          "label": "falafel",
+          "confidence": 0.43525049090385437
+        },
+        {
+          "label": "crab_cakes",
+          "confidence": 0.30114296078681946
+        },
+        {
+          "label": "takoyaki",
+          "confidence": 0.10022344440221786
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 128,
+      "returned_titles": [
+        "Oven-Baked Falafel",
+        "Cheat's Falafel",
+        "Quick and Easy Falafel"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "filet_mignon/1023857",
+      "known_class": "filet_mignon",
+      "predictions": [
+        {
+          "label": "steak",
+          "confidence": 0.6924200057983398
+        },
+        {
+          "label": "filet_mignon",
+          "confidence": 0.29677483439445496
+        },
+        {
+          "label": "prime_rib",
+          "confidence": 0.004919476807117462
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 147,
+      "returned_titles": [
+        "Peppercorn Crusted Filet Mignon With Port Jus",
+        "How to Grill a Perfect Filet Mignon",
+        "Classic Steak House Rubbed Filet Mignon"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "fish_and_chips/100703",
+      "known_class": "fish_and_chips",
+      "predictions": [
+        {
+          "label": "fish_and_chips",
+          "confidence": 0.9310413599014282
+        },
+        {
+          "label": "nachos",
+          "confidence": 0.006444357335567474
+        },
+        {
+          "label": "chicken_wings",
+          "confidence": 0.005388204474002123
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 53,
+      "returned_titles": [
+        "Friday Fish and Chips",
+        "West Coast Style Fish and Chips",
+        "Fish and Chips"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "foie_gras/1007306",
+      "known_class": "foie_gras",
+      "predictions": [
+        {
+          "label": "foie_gras",
+          "confidence": 0.19491586089134216
+        },
+        {
+          "label": "tuna_tartare",
+          "confidence": 0.14322152733802795
+        },
+        {
+          "label": "beet_salad",
+          "confidence": 0.09069453924894333
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 8,
+      "returned_titles": [
+        "Melted Foie Gras on Country Bread With Armagnac",
+        "Foie Gras-Stuffed Dates",
+        "Ed's Seared Foie Gras With Roasted Garlic Onion Jam"
+      ],
+      "seconds": 0.25
+    },
+    {
+      "image_id": "french_fries/1008163",
+      "known_class": "french_fries",
+      "predictions": [
+        {
+          "label": "french_fries",
+          "confidence": 0.7513328790664673
+        },
+        {
+          "label": "scallops",
+          "confidence": 0.011267466470599174
+        },
+        {
+          "label": "onion_rings",
+          "confidence": 0.010292071849107742
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 127,
+      "returned_titles": [
+        "Duck Fat French Fries With Cilantro Aioli",
+        "Make Your Own Frozen French Fries",
+        "Eggplant (Aubergine) French Fries"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "french_onion_soup/1061776",
+      "known_class": "french_onion_soup",
+      "predictions": [
+        {
+          "label": "french_onion_soup",
+          "confidence": 0.8095786571502686
+        },
+        {
+          "label": "tuna_tartare",
+          "confidence": 0.01895543560385704
+        },
+        {
+          "label": "croque_madame",
+          "confidence": 0.017047638073563576
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 179,
+      "returned_titles": [
+        "Really Rich French Onion Soup",
+        "Easier Than Easy - French Onion Soup",
+        "Quick N Easy Low Carb French Onion Soup"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "french_toast/100864",
+      "known_class": "french_toast",
+      "predictions": [
+        {
+          "label": "french_toast",
+          "confidence": 0.9222139120101929
+        },
+        {
+          "label": "omelette",
+          "confidence": 0.011517146602272987
+        },
+        {
+          "label": "eggs_benedict",
+          "confidence": 0.009374864399433136
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1241,
+      "returned_titles": [
+        "Nana's Easy French Toast",
+        "Sizzler's French Toast",
+        "Double Wonderful French Toast"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "fried_calamari/1007131",
+      "known_class": "fried_calamari",
+      "predictions": [
+        {
+          "label": "fried_calamari",
+          "confidence": 0.9970223307609558
+        },
+        {
+          "label": "onion_rings",
+          "confidence": 0.00043522773194126785
+        },
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.00017646190826781094
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 14,
+      "returned_titles": [
+        "Tender Fried Calamari",
+        "Fried Calamari With Remoulade Sauce Drizzled With Balsamic Syrup",
+        "Deep Fried Calamari (simple)"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "fried_rice/1023430",
+      "known_class": "fried_rice",
+      "predictions": [
+        {
+          "label": "fried_rice",
+          "confidence": 0.8957517147064209
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.019754284992814064
+        },
+        {
+          "label": "nachos",
+          "confidence": 0.015017521567642689
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 785,
+      "returned_titles": [
+        "In-A-Hurry Simple Fried Rice (Vegan)",
+        "Fried Rice in a Mug",
+        "Pammy's Fried Rice and Onion Patties"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "frozen_yogurt/1012504",
+      "known_class": "frozen_yogurt",
+      "predictions": [
+        {
+          "label": "frozen_yogurt",
+          "confidence": 0.8589938879013062
+        },
+        {
+          "label": "sashimi",
+          "confidence": 0.04844401031732559
+        },
+        {
+          "label": "panna_cotta",
+          "confidence": 0.012293703854084015
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 86,
+      "returned_titles": [
+        "Frozen Yogurt-On-A-Stick",
+        "Pumpkin Cheesecake Frozen Yogurt",
+        "Marinated Strawberries With Frozen Yogurt"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "garlic_bread/1002226",
+      "known_class": "garlic_bread",
+      "predictions": [
+        {
+          "label": "garlic_bread",
+          "confidence": 0.7347014546394348
+        },
+        {
+          "label": "french_onion_soup",
+          "confidence": 0.027531657367944717
+        },
+        {
+          "label": "lasagna",
+          "confidence": 0.02747253328561783
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 282,
+      "returned_titles": [
+        "Easy Cheesy Garlic Bread",
+        "Toaster Garlic Bread",
+        "Garlic Bread"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "gnocchi/1005096",
+      "known_class": "gnocchi",
+      "predictions": [
+        {
+          "label": "macaroni_and_cheese",
+          "confidence": 0.5380995869636536
+        },
+        {
+          "label": "gnocchi",
+          "confidence": 0.2848873734474182
+        },
+        {
+          "label": "clam_chowder",
+          "confidence": 0.025675522163510323
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 368,
+      "returned_titles": [
+        "Handmade Gnocchi",
+        "Tomato Basil Gnocchi",
+        "Potato Gnocchi in Pesto Cream Sauce"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "greek_salad/1010850",
+      "known_class": "greek_salad",
+      "predictions": [
+        {
+          "label": "greek_salad",
+          "confidence": 0.6276112794876099
+        },
+        {
+          "label": "beet_salad",
+          "confidence": 0.17744740843772888
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.028541212901473045
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 169,
+      "returned_titles": [
+        "Alternative Greek Salad",
+        "Greek Salad",
+        "Greek Salad With Salami or Shrimp"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "grilled_cheese_sandwich/1000938",
+      "known_class": "grilled_cheese_sandwich",
+      "predictions": [
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.8743838667869568
+        },
+        {
+          "label": "chicken_quesadilla",
+          "confidence": 0.02790204808115959
+        },
+        {
+          "label": "caesar_salad",
+          "confidence": 0.021516358479857445
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 133,
+      "returned_titles": [
+        "Fruity Grilled Cheese Sandwich",
+        "Sublime Grilled Cheese Sandwich",
+        "Quick Low Fat Grilled Cheese Sandwich"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "grilled_salmon/101087",
+      "known_class": "grilled_salmon",
+      "predictions": [
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.5011624097824097
+        },
+        {
+          "label": "panna_cotta",
+          "confidence": 0.0482855923473835
+        },
+        {
+          "label": "waffles",
+          "confidence": 0.04803264141082764
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 289,
+      "returned_titles": [
+        "Grilled Salmon With a Honey Dill Sauce",
+        "Grilled Salmon with Herb-Cheese Sauce",
+        "Grilled Salmon in Champagne Sauce"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "guacamole/1002195",
+      "known_class": "guacamole",
+      "predictions": [
+        {
+          "label": "guacamole",
+          "confidence": 0.8552606701850891
+        },
+        {
+          "label": "risotto",
+          "confidence": 0.04911321774125099
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.009934481233358383
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 749,
+      "returned_titles": [
+        "Ninja and Chunky Guacamole",
+        "Magic Bullet Speedy Guacamole",
+        "Guacamole With Crabmeat"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "gyoza/1009005",
+      "known_class": "gyoza",
+      "predictions": [
+        {
+          "label": "gyoza",
+          "confidence": 0.794258713722229
+        },
+        {
+          "label": "chicken_quesadilla",
+          "confidence": 0.02317216619849205
+        },
+        {
+          "label": "dumplings",
+          "confidence": 0.013914105482399464
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 27,
+      "returned_titles": [
+        "Pork Gyoza",
+        "Chicken Gyoza",
+        "Pork Gyoza (Pot Sticker Dumplings)"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "hamburger/1010136",
+      "known_class": "hamburger",
+      "predictions": [
+        {
+          "label": "pulled_pork_sandwich",
+          "confidence": 0.2823052406311035
+        },
+        {
+          "label": "hamburger",
+          "confidence": 0.19101499021053314
+        },
+        {
+          "label": "eggs_benedict",
+          "confidence": 0.10301972925662994
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 1160,
+      "returned_titles": [
+        "Hamburger Casserole",
+        "Grown-Up Hamburger",
+        "Hamburger With a Twist"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "hot_and_sour_soup/1000486",
+      "known_class": "hot_and_sour_soup",
+      "predictions": [
+        {
+          "label": "hot_and_sour_soup",
+          "confidence": 0.9085858464241028
+        },
+        {
+          "label": "french_onion_soup",
+          "confidence": 0.01844778098165989
+        },
+        {
+          "label": "panna_cotta",
+          "confidence": 0.004153222776949406
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 82,
+      "returned_titles": [
+        "Almost-Instant, Low-Carb, High-Protein Hot & Sour Soup",
+        "Quick Hot and Sour Soup",
+        "Easy Hot and Sour Soup"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "hot_dog/103364",
+      "known_class": "hot_dog",
+      "predictions": [
+        {
+          "label": "hot_dog",
+          "confidence": 0.9751708507537842
+        },
+        {
+          "label": "gyoza",
+          "confidence": 0.005982544738799334
+        },
+        {
+          "label": "breakfast_burrito",
+          "confidence": 0.004475233145058155
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 342,
+      "returned_titles": [
+        "Hot Dogs in a Sleeping Bag",
+        "Hot Dogs and Sauerkraut",
+        "Banana Hot Dog"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "huevos_rancheros/1010595",
+      "known_class": "huevos_rancheros",
+      "predictions": [
+        {
+          "label": "nachos",
+          "confidence": 0.6002879738807678
+        },
+        {
+          "label": "huevos_rancheros",
+          "confidence": 0.16183598339557648
+        },
+        {
+          "label": "poutine",
+          "confidence": 0.031141621991991997
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 81,
+      "returned_titles": [
+        "Kr's Huevos Rancheros",
+        "Easiest Fast Quick Huevos Rancheros",
+        "Huevos Rancheros"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "hummus/1015464",
+      "known_class": "hummus",
+      "predictions": [
+        {
+          "label": "hummus",
+          "confidence": 0.9987860321998596
+        },
+        {
+          "label": "deviled_eggs",
+          "confidence": 0.00022375125263351947
+        },
+        {
+          "label": "shrimp_and_grits",
+          "confidence": 0.0002134546375600621
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 602,
+      "returned_titles": [
+        "Hummus With Black Beans and Chickpeas",
+        "Black Bean Hummus",
+        "1-Step Chipotle Hummus"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "ice_cream/1004744",
+      "known_class": "ice_cream",
+      "predictions": [
+        {
+          "label": "ice_cream",
+          "confidence": 0.9876900911331177
+        },
+        {
+          "label": "chocolate_mousse",
+          "confidence": 0.008616716600954533
+        },
+        {
+          "label": "frozen_yogurt",
+          "confidence": 0.0009841134306043386
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1766,
+      "returned_titles": [
+        "Simple Pleasure Waffle / Waffles and Ice Cream !!!",
+        "Coffee over Ice Cream",
+        "Easy Peach Ice Cream"
+      ],
+      "seconds": 0.34
+    },
+    {
+      "image_id": "lasagna/1007859",
+      "known_class": "lasagna",
+      "predictions": [
+        {
+          "label": "lasagna",
+          "confidence": 0.5891017317771912
+        },
+        {
+          "label": "pork_chop",
+          "confidence": 0.08640295267105103
+        },
+        {
+          "label": "breakfast_burrito",
+          "confidence": 0.03321317210793495
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 2287,
+      "returned_titles": [
+        "Lasagna",
+        "Slow Cooker Crab and Spinach Lasagna",
+        "Marshmallow Lasagna"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "lobster_bisque/1003421",
+      "known_class": "lobster_bisque",
+      "predictions": [
+        {
+          "label": "lobster_bisque",
+          "confidence": 0.9630804657936096
+        },
+        {
+          "label": "french_onion_soup",
+          "confidence": 0.0033223675563931465
+        },
+        {
+          "label": "miso_soup",
+          "confidence": 0.0029563670977950096
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 27,
+      "returned_titles": [
+        "Lobster Bisque II",
+        "Speedy Lobster Bisque",
+        "Low Fat Lobster Bisque"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "lobster_roll_sandwich/1002698",
+      "known_class": "lobster_roll_sandwich",
+      "predictions": [
+        {
+          "label": "lobster_roll_sandwich",
+          "confidence": 0.9887036681175232
+        },
+        {
+          "label": "pulled_pork_sandwich",
+          "confidence": 0.003343710908666253
+        },
+        {
+          "label": "poutine",
+          "confidence": 0.0020347381941974163
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1,
+      "returned_titles": [
+        "Lobster Roll Sandwich"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "macaroni_and_cheese/1027098",
+      "known_class": "macaroni_and_cheese",
+      "predictions": [
+        {
+          "label": "macaroni_and_cheese",
+          "confidence": 0.9734621047973633
+        },
+        {
+          "label": "club_sandwich",
+          "confidence": 0.0016398652223870158
+        },
+        {
+          "label": "frozen_yogurt",
+          "confidence": 0.0013956472976133227
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1204,
+      "returned_titles": [
+        "Very Cheesy Macaroni and Cheese",
+        "Instant Pot Macaroni & Cheese",
+        "Fried Macaroni and Cheese"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "macarons/1005656",
+      "known_class": "macarons",
+      "predictions": [
+        {
+          "label": "macarons",
+          "confidence": 0.907816469669342
+        },
+        {
+          "label": "cup_cakes",
+          "confidence": 0.021847356110811234
+        },
+        {
+          "label": "caprese_salad",
+          "confidence": 0.013666215352714062
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 16,
+      "returned_titles": [
+        "Watermelon Macarons",
+        "Coconut Macarons",
+        "French Macarons"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "miso_soup/1014272",
+      "known_class": "miso_soup",
+      "predictions": [
+        {
+          "label": "miso_soup",
+          "confidence": 0.9563094973564148
+        },
+        {
+          "label": "caprese_salad",
+          "confidence": 0.0023701966274529696
+        },
+        {
+          "label": "apple_pie",
+          "confidence": 0.002292254939675331
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 65,
+      "returned_titles": [
+        "Grilled Asparagus and Sweet Potato Miso Soup",
+        "Miso Soup With Tofu, Wakame Sea Vegetable and Scallion",
+        "Chicken Noodle in Miso Soup"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "mussels/1009170",
+      "known_class": "mussels",
+      "predictions": [
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.564340353012085
+        },
+        {
+          "label": "mussels",
+          "confidence": 0.2769768536090851
+        },
+        {
+          "label": "pork_chop",
+          "confidence": 0.10457217693328857
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 452,
+      "returned_titles": [
+        "Alain's Favorite Steamed Mussels",
+        "Steamed Mussels",
+        "Mussels in Spicy Sauce"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "nachos/1011831",
+      "known_class": "nachos",
+      "predictions": [
+        {
+          "label": "nachos",
+          "confidence": 0.9985160231590271
+        },
+        {
+          "label": "guacamole",
+          "confidence": 0.0003988548123743385
+        },
+        {
+          "label": "tacos",
+          "confidence": 0.0002184983459301293
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 682,
+      "returned_titles": [
+        "Saltine Nachos",
+        "Ghetto Nachos 2",
+        "Simple Nachos"
+      ],
+      "seconds": 0.3
+    },
+    {
+      "image_id": "omelette/1019294",
+      "known_class": "omelette",
+      "predictions": [
+        {
+          "label": "omelette",
+          "confidence": 0.5431985259056091
+        },
+        {
+          "label": "fish_and_chips",
+          "confidence": 0.09062033891677856
+        },
+        {
+          "label": "lasagna",
+          "confidence": 0.040639325976371765
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 378,
+      "returned_titles": [
+        "My Super Easy Microwave Omelette",
+        "Simple Omelette",
+        "Chimichurri Omelette"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "onion_rings/1008652",
+      "known_class": "onion_rings",
+      "predictions": [
+        {
+          "label": "fried_calamari",
+          "confidence": 0.4554789066314697
+        },
+        {
+          "label": "onion_rings",
+          "confidence": 0.4230399429798126
+        },
+        {
+          "label": "chicken_wings",
+          "confidence": 0.03499248996376991
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 177,
+      "returned_titles": [
+        "Sunny Side up Onion Rings",
+        "Sonic Onion Rings",
+        "French-Fried Onion Rings"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "oysters/1005672",
+      "known_class": "oysters",
+      "predictions": [
+        {
+          "label": "oysters",
+          "confidence": 0.9356603622436523
+        },
+        {
+          "label": "cannoli",
+          "confidence": 0.007130735088139772
+        },
+        {
+          "label": "french_onion_soup",
+          "confidence": 0.004116883967071772
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 633,
+      "returned_titles": [
+        "Smoked Oysters and Cheddar on Saltines",
+        "Oysters With Sweet Citrus Soy Sauce",
+        "Oysters on the Half Shell With Oriental Mignonette"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "pad_thai/1081901",
+      "known_class": "pad_thai",
+      "predictions": [
+        {
+          "label": "pad_thai",
+          "confidence": 0.7846987247467041
+        },
+        {
+          "label": "scallops",
+          "confidence": 0.05240412428975105
+        },
+        {
+          "label": "falafel",
+          "confidence": 0.01569969952106476
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 160,
+      "returned_titles": [
+        "This Has Hardly Any Calories, Spicy Pad Thai",
+        "Ramen Pad Thai",
+        "Veggie Pad Thai"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "paella/1019711",
+      "known_class": "paella",
+      "predictions": [
+        {
+          "label": "paella",
+          "confidence": 0.4879530668258667
+        },
+        {
+          "label": "mussels",
+          "confidence": 0.44417861104011536
+        },
+        {
+          "label": "pork_chop",
+          "confidence": 0.012972716242074966
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 252,
+      "returned_titles": [
+        "10 Minute Paella",
+        "Microwaved Paella",
+        "The Bel-Aire Diner's Paella"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "pancakes/1006982",
+      "known_class": "pancakes",
+      "predictions": [
+        {
+          "label": "pancakes",
+          "confidence": 0.9646989107131958
+        },
+        {
+          "label": "huevos_rancheros",
+          "confidence": 0.0036347750574350357
+        },
+        {
+          "label": "omelette",
+          "confidence": 0.0030665346421301365
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 3613,
+      "returned_titles": [
+        "Mudslide Pancakes (Or Waffles)",
+        "S'mores Pancakes",
+        "Banana Pancakes With Blueberry Sauce"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "panna_cotta/1006650",
+      "known_class": "panna_cotta",
+      "predictions": [
+        {
+          "label": "panna_cotta",
+          "confidence": 0.9159659147262573
+        },
+        {
+          "label": "caprese_salad",
+          "confidence": 0.021351631730794907
+        },
+        {
+          "label": "chocolate_mousse",
+          "confidence": 0.005944873671978712
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 80,
+      "returned_titles": [
+        "Panna Cotta",
+        "Vanilla Buttermilk Panna Cotta",
+        "Coconut Panna Cotta"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "peking_duck/101156",
+      "known_class": "peking_duck",
+      "predictions": [
+        {
+          "label": "gyoza",
+          "confidence": 0.46256667375564575
+        },
+        {
+          "label": "scallops",
+          "confidence": 0.1864355504512787
+        },
+        {
+          "label": "apple_pie",
+          "confidence": 0.12388332188129425
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": false,
+      "eligible_recipes": 2,
+      "returned_titles": [
+        "Peking Duck",
+        "Chinese Take-Out Peking Duck With Peking Pancakes"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "pho/1002382",
+      "known_class": "pho",
+      "predictions": [
+        {
+          "label": "pho",
+          "confidence": 0.5727488398551941
+        },
+        {
+          "label": "beef_carpaccio",
+          "confidence": 0.181683748960495
+        },
+        {
+          "label": "tacos",
+          "confidence": 0.016310758888721466
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 32,
+      "returned_titles": [
+        "Easy Pho (Chicken or Tofu)",
+        "Anise-Scented Beef Pho",
+        "Spicy Beef Satay Pho"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "pizza/1001116",
+      "known_class": "pizza",
+      "predictions": [
+        {
+          "label": "pizza",
+          "confidence": 0.7313896417617798
+        },
+        {
+          "label": "bread_pudding",
+          "confidence": 0.016770735383033752
+        },
+        {
+          "label": "tuna_tartare",
+          "confidence": 0.008091689087450504
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 4630,
+      "returned_titles": [
+        "Pepperoni Pizza",
+        "Poor Man's Pizza",
+        "CHICAGO PAN PIZZA"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "pork_chop/1012227",
+      "known_class": "pork_chop",
+      "predictions": [
+        {
+          "label": "ravioli",
+          "confidence": 0.3487708866596222
+        },
+        {
+          "label": "lasagna",
+          "confidence": 0.24957983195781708
+        },
+        {
+          "label": "chicken_curry",
+          "confidence": 0.06932372599840164
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": false,
+      "eligible_recipes": 2689,
+      "returned_titles": [
+        "Quick and Crunchy Pork Chops",
+        "Grilled Pork Chops With Saté Sauce",
+        "Onion Pan-Fried Pork Chops"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "poutine/1000631",
+      "known_class": "poutine",
+      "predictions": [
+        {
+          "label": "french_fries",
+          "confidence": 0.17650941014289856
+        },
+        {
+          "label": "poutine",
+          "confidence": 0.15834246575832367
+        },
+        {
+          "label": "waffles",
+          "confidence": 0.10298804938793182
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 25,
+      "returned_titles": [
+        "Poutine",
+        "Italian Poutine",
+        "Ramen Poutine"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "prime_rib/1006976",
+      "known_class": "prime_rib",
+      "predictions": [
+        {
+          "label": "prime_rib",
+          "confidence": 0.6221551895141602
+        },
+        {
+          "label": "filet_mignon",
+          "confidence": 0.168524369597435
+        },
+        {
+          "label": "guacamole",
+          "confidence": 0.01732044108211994
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 43,
+      "returned_titles": [
+        "Ken's Fresh Meats No Fail Prime Rib Recipe",
+        "Blackie's House of Beef Prime Rib",
+        "Garlic Crust Prime Rib"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "pulled_pork_sandwich/1027491",
+      "known_class": "pulled_pork_sandwich",
+      "predictions": [
+        {
+          "label": "pulled_pork_sandwich",
+          "confidence": 0.9887195229530334
+        },
+        {
+          "label": "hamburger",
+          "confidence": 0.006878130603581667
+        },
+        {
+          "label": "poutine",
+          "confidence": 0.0012939020525664091
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 6,
+      "returned_titles": [
+        "Caribbean Pulled Pork Sandwich",
+        "Pulled Pork Sandwiches",
+        "Pulled Pork Sandwich"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "ramen/1000325",
+      "known_class": "ramen",
+      "predictions": [
+        {
+          "label": "seaweed_salad",
+          "confidence": 0.09604991972446442
+        },
+        {
+          "label": "prime_rib",
+          "confidence": 0.0729946717619896
+        },
+        {
+          "label": "ramen",
+          "confidence": 0.06109209358692169
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 309,
+      "returned_titles": [
+        "Crunchy Cheese Ramen",
+        "Mild Spicy Ramen",
+        "Spicy Sriracha Ramen"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "ravioli/100904",
+      "known_class": "ravioli",
+      "predictions": [
+        {
+          "label": "ravioli",
+          "confidence": 0.8064776659011841
+        },
+        {
+          "label": "peking_duck",
+          "confidence": 0.034926287829875946
+        },
+        {
+          "label": "pizza",
+          "confidence": 0.0250664334744215
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 559,
+      "returned_titles": [
+        "Toasted Ravioli",
+        "Ravioli With Mushrooms and Sage in Browned Butter",
+        "The Best Fried Ravioli"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "red_velvet_cake/1009744",
+      "known_class": "red_velvet_cake",
+      "predictions": [
+        {
+          "label": "red_velvet_cake",
+          "confidence": 0.9678722620010376
+        },
+        {
+          "label": "cup_cakes",
+          "confidence": 0.007929254323244095
+        },
+        {
+          "label": "beet_salad",
+          "confidence": 0.002541680820286274
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 117,
+      "returned_titles": [
+        "Red Velvet Cake",
+        "Waldorf-Astoria Red Velvet Cake (1920s Recipe)",
+        "Red Velvet Cake and Cream Cheese Icing (Paula Deen)"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "risotto/1004935",
+      "known_class": "risotto",
+      "predictions": [
+        {
+          "label": "risotto",
+          "confidence": 0.2631928026676178
+        },
+        {
+          "label": "takoyaki",
+          "confidence": 0.18361987173557281
+        },
+        {
+          "label": "fried_rice",
+          "confidence": 0.16634482145309448
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1116,
+      "returned_titles": [
+        "Seafood Risotto",
+        "Mushroom Risotto",
+        "Warm Chocolate Risotto"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "samosa/1009326",
+      "known_class": "samosa",
+      "predictions": [
+        {
+          "label": "samosa",
+          "confidence": 0.9731172323226929
+        },
+        {
+          "label": "grilled_cheese_sandwich",
+          "confidence": 0.013620252721011639
+        },
+        {
+          "label": "gyoza",
+          "confidence": 0.0017963754944503307
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 90,
+      "returned_titles": [
+        "Cauliflower Samosas With Tamarind Sauce (Raw)",
+        "Cheese, Pea and Pepper Samosas",
+        "Mint and Cottage Cheese Samosas"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "sashimi/100113",
+      "known_class": "sashimi",
+      "predictions": [
+        {
+          "label": "sashimi",
+          "confidence": 0.6295300126075745
+        },
+        {
+          "label": "sushi",
+          "confidence": 0.25161874294281006
+        },
+        {
+          "label": "fried_rice",
+          "confidence": 0.009633645415306091
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 9,
+      "returned_titles": [
+        "Pedro's Tuna Sashimi",
+        "Tuna Sashimi With Avocado",
+        "Cucumber Salad With Ocean Trout Sashimi"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "scallops/100757",
+      "known_class": "scallops",
+      "predictions": [
+        {
+          "label": "scallops",
+          "confidence": 0.7081754207611084
+        },
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.07193877547979355
+        },
+        {
+          "label": "crab_cakes",
+          "confidence": 0.054409824311733246
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1165,
+      "returned_titles": [
+        "Lemon Pepper Grilled Scallops",
+        "Tapas - Scallops in Saffron & Rioja Wine Sauce",
+        "2 Minute Scallops"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "seaweed_salad/1004774",
+      "known_class": "seaweed_salad",
+      "predictions": [
+        {
+          "label": "seaweed_salad",
+          "confidence": 0.42072543501853943
+        },
+        {
+          "label": "ice_cream",
+          "confidence": 0.22464078664779663
+        },
+        {
+          "label": "frozen_yogurt",
+          "confidence": 0.06974053382873535
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 4,
+      "returned_titles": [
+        "Spicy Korean Seaweed Salad",
+        "Seaweed Salad",
+        "Sesame Seaweed Salad"
+      ],
+      "seconds": 0.17
+    },
+    {
+      "image_id": "shrimp_and_grits/1011384",
+      "known_class": "shrimp_and_grits",
+      "predictions": [
+        {
+          "label": "shrimp_and_grits",
+          "confidence": 0.390898734331131
+        },
+        {
+          "label": "gnocchi",
+          "confidence": 0.10272609442472458
+        },
+        {
+          "label": "lasagna",
+          "confidence": 0.0794687420129776
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 46,
+      "returned_titles": [
+        "Easy Cheesy Shrimp & Grits",
+        "Shrimp and Grits",
+        "Garlic Shrimp and Grits"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "spaghetti_bolognese/1027299",
+      "known_class": "spaghetti_bolognese",
+      "predictions": [
+        {
+          "label": "spaghetti_bolognese",
+          "confidence": 0.5735391974449158
+        },
+        {
+          "label": "spaghetti_carbonara",
+          "confidence": 0.08661697059869766
+        },
+        {
+          "label": "chocolate_mousse",
+          "confidence": 0.019159257411956787
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 27,
+      "returned_titles": [
+        "Spaghetti Bolognese",
+        "Easy Kid-Pleasing Spaghetti Bolognese",
+        "Easy, One-Dish Spaghetti Bolognese"
+      ],
+      "seconds": 0.22
+    },
+    {
+      "image_id": "spaghetti_carbonara/1003992",
+      "known_class": "spaghetti_carbonara",
+      "predictions": [
+        {
+          "label": "spaghetti_carbonara",
+          "confidence": 0.9034954905509949
+        },
+        {
+          "label": "ramen",
+          "confidence": 0.012046393007040024
+        },
+        {
+          "label": "prime_rib",
+          "confidence": 0.006546428427100182
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 55,
+      "returned_titles": [
+        "Spaghetti Carbonara",
+        "Sfoglia's Spaghetti Carbonara",
+        "Quick, Easy and Tasty Spaghetti Carbonara"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "spring_rolls/1005480",
+      "known_class": "spring_rolls",
+      "predictions": [
+        {
+          "label": "spring_rolls",
+          "confidence": 0.9536080956459045
+        },
+        {
+          "label": "apple_pie",
+          "confidence": 0.00408437754958868
+        },
+        {
+          "label": "churros",
+          "confidence": 0.0022296253591775894
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 211,
+      "returned_titles": [
+        "Vietnamese Spring Rolls",
+        "Sweet Banana Spring Rolls",
+        "Chicken Spring Rolls"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "steak/100274",
+      "known_class": "steak",
+      "predictions": [
+        {
+          "label": "filet_mignon",
+          "confidence": 0.4741567075252533
+        },
+        {
+          "label": "chocolate_cake",
+          "confidence": 0.1738373190164566
+        },
+        {
+          "label": "steak",
+          "confidence": 0.09986434876918793
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 4109,
+      "returned_titles": [
+        "Pan-Seared Strip Steak With Red-Wine Pan Sauce and Pink-Pepperco",
+        "Gammon Steaks With Pineapple",
+        "Montreal Steak"
+      ],
+      "seconds": 0.23
+    },
+    {
+      "image_id": "strawberry_shortcake/101165",
+      "known_class": "strawberry_shortcake",
+      "predictions": [
+        {
+          "label": "strawberry_shortcake",
+          "confidence": 0.29113510251045227
+        },
+        {
+          "label": "bread_pudding",
+          "confidence": 0.10827483236789703
+        },
+        {
+          "label": "ice_cream",
+          "confidence": 0.07148835808038712
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 181,
+      "returned_titles": [
+        "Diner-Style Strawberry Shortcake",
+        "Easy Strawberry Shortcake",
+        "Oh so Simple and Healthy Strawberry Shortcake"
+      ],
+      "seconds": 0.2
+    },
+    {
+      "image_id": "sushi/101625",
+      "known_class": "sushi",
+      "predictions": [
+        {
+          "label": "sushi",
+          "confidence": 0.5537319779396057
+        },
+        {
+          "label": "gyoza",
+          "confidence": 0.07593934237957001
+        },
+        {
+          "label": "dumplings",
+          "confidence": 0.041404079645872116
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 223,
+      "returned_titles": [
+        "Sushi",
+        "Twinkie Sushi",
+        "Rachael Ray Banana Sushi"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "tacos/1023947",
+      "known_class": "tacos",
+      "predictions": [
+        {
+          "label": "chicken_curry",
+          "confidence": 0.6598250269889832
+        },
+        {
+          "label": "tacos",
+          "confidence": 0.12706319987773895
+        },
+        {
+          "label": "chicken_quesadilla",
+          "confidence": 0.0921621173620224
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 2974,
+      "returned_titles": [
+        "Hot Potato Taco",
+        "Crumbled Goat Cheese Provencal Mini Tacos Recipe",
+        "Fresh Mango Tacos"
+      ],
+      "seconds": 0.38
+    },
+    {
+      "image_id": "takoyaki/1002013",
+      "known_class": "takoyaki",
+      "predictions": [
+        {
+          "label": "takoyaki",
+          "confidence": 0.9710777997970581
+        },
+        {
+          "label": "bread_pudding",
+          "confidence": 0.0038851832505315542
+        },
+        {
+          "label": "samosa",
+          "confidence": 0.003808026434853673
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1,
+      "returned_titles": [
+        "Takoyaki (\"octopus Balls\")"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "tiramisu/1009109",
+      "known_class": "tiramisu",
+      "predictions": [
+        {
+          "label": "pancakes",
+          "confidence": 0.4325639605522156
+        },
+        {
+          "label": "grilled_salmon",
+          "confidence": 0.09748969227075577
+        },
+        {
+          "label": "tiramisu",
+          "confidence": 0.06410874426364899
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": true,
+      "eligible_recipes": 285,
+      "returned_titles": [
+        "Instant Tiramisu",
+        "Mascarpone Tiramisu",
+        "Light Tiramisu"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "tuna_tartare/1008604",
+      "known_class": "tuna_tartare",
+      "predictions": [
+        {
+          "label": "beet_salad",
+          "confidence": 0.16728368401527405
+        },
+        {
+          "label": "macarons",
+          "confidence": 0.1324683427810669
+        },
+        {
+          "label": "ceviche",
+          "confidence": 0.12568819522857666
+        }
+      ],
+      "top1_correct": false,
+      "top3_correct": false,
+      "eligible_recipes": 14,
+      "returned_titles": [
+        "TE Tuna Tartare",
+        "Tuna Tartare",
+        "Seared Ahi Tuna Tartare With Avocado"
+      ],
+      "seconds": 0.19
+    },
+    {
+      "image_id": "waffles/1005755",
+      "known_class": "waffles",
+      "predictions": [
+        {
+          "label": "waffles",
+          "confidence": 0.9048556089401245
+        },
+        {
+          "label": "strawberry_shortcake",
+          "confidence": 0.015778139233589172
+        },
+        {
+          "label": "pancakes",
+          "confidence": 0.007476469036191702
+        }
+      ],
+      "top1_correct": true,
+      "top3_correct": true,
+      "eligible_recipes": 1000,
+      "returned_titles": [
+        "Simple Pleasure Waffle / Waffles and Ice Cream !!!",
+        "Weekend French Toast Waffles",
+        "Happy Waffle"
+      ],
+      "seconds": 0.19
+    }
+  ]
+}
